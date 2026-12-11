@@ -137,7 +137,8 @@ print(m2["answer"])
 # MAGIC
 # MAGIC > 右下に Genie Agent（ID: `<下に表示>`）に質問できるチャットを付けて。質問と一緒に、選んでいる走行IDを渡して。
 # MAGIC
-# MAGIC - これは AppKit の `genie()` プラグイン（Chat mode）を使います。テーブルへの質問はこれで足ります。
+# MAGIC - 2026-12-12 に auto-demo で、App Builder のアプリからこの Genie Agent に質問し、答え（走行ID、回数、報告書にもとづく理由、SQL）が返ることを確かめました。
+# MAGIC - この経路は Chat mode です（AppKit の `genie()` プラグイン）。テーブル（`gold_spec_doc_insights` の要約を含む）への質問はこれで足ります。
 # MAGIC - 仕様書（ボリューム）や MCP も使う Agent mode が要るときは、次の B のように、サーバー側で `/responses` を呼ぶエンドポイントを足します。
 
 # COMMAND ----------
