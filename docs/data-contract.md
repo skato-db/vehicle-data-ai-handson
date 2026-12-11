@@ -44,10 +44,10 @@
 | `energy_consumed_kwh` | DOUBLE | kWh | 駆動に使った電力量（電池から出た分） | 消費の電力量 |
 | `energy_regen_kwh` | DOUBLE | kWh | 回生で戻した電力量 | 回生の電力量 |
 | `energy_net_kwh` | DOUBLE | kWh | 正味＝消費−回生 | 消費−回生 |
-| `efficiency_wh_per_km` | DOUBLE | Wh/km | 電費＝正味÷距離 | 正味÷距離 |
+| `efficiency_wh_per_km` | DOUBLE | Wh/km | 電費＝正味×1000÷距離 | 正味×1000÷距離 |
 | `regen_ratio` | DOUBLE | 0〜1 | 回生の割合＝回生÷消費 | **回生の割合** |
 | `max_motor_temp_c` / `max_inverter_temp_c` / `max_coolant_temp_c` | DOUBLE | °C | 最高の温度 | 最高の温度（モーター、インバーター、冷却水） |
-| `torque_limit_events` | INT | 回 | トルク制限に入った回数（TqLim が 100% 未満に入った回数） | **追加が要る**（設計はトルク制限の「時間」だけ。回数も出してもらう） |
+| `torque_limit_events` | INT | 回 | トルク制限に入った回数（TqLim が 100% 未満になった回数） | **追加が必要**（設計はトルク制限の「時間」だけ。回数も出力してもらう） |
 | `torque_limit_s` | DOUBLE | s | トルク制限の時間の合計 | トルクの制限の時間（指令−実際 > しきい値） |
 | `slip_events` | INT | 件 | スリップの件数（λ > 0.12 が 100 ms 続いた回数） | スリップの件数 |
 | `fault_flag_count` | INT | 件 | 故障フラグが 0 から 0 以外に変わった回数 | 故障フラグの件数 |

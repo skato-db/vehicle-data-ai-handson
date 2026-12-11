@@ -14,7 +14,7 @@
 # MAGIC ```
 # MAGIC S3（またはボリューム）  ── Auto Loader ──▶ bronze_trip_summary（届いたままの行＋ファイル名・取り込み時刻）
 # MAGIC                                            ▶ silver_trip_summary（型をそろえ、走行IDで重複を除く）
-# MAGIC                                            ▶ gold_trip_summary（台帳と結合、仕込みのフラグ）
+# MAGIC                                            ▶ gold_trip_summary（台帳と結合、仕込みを見つけるフラグ）
 # MAGIC                                            ▶ gold_daily_energy（1日×車両の電力量と電費）
 # MAGIC ```
 
@@ -36,7 +36,7 @@ print("チェックポイント:", CHECKPOINT)
 # MAGIC %md
 # MAGIC ## 1. Bronze：Auto Loader で取り込む
 # MAGIC
-# MAGIC - `cloudFiles` が Auto Loader です。どのファイルまで取り込んだかを**チェックポイント**に覚えるので、次に動かすと新しいファイルだけを読みます。
+# MAGIC - `cloudFiles` が Auto Loader です。どのファイルを取り込んだかを**チェックポイント**に覚えるので、次に動かすと新しいファイルだけを読みます。
 # MAGIC - `trigger(availableNow=True)` は「今あるものを全部取り込んだら止まる」動かし方です。毎日のバッチにも、ジョブ（04章）にも使えます。
 # MAGIC - 列の型はいったん文字列で受け、Silver でそろえます（届くデータの形が変わっても Bronze は壊れない）。
 
@@ -70,7 +70,7 @@ def ingest_bronze():
 
 
 n = ingest_bronze()
-print(f"今回取り込んだ行: {n}")
+print(f"今回取り込んだ行数: {n}")
 display(spark.sql("SELECT _file_name, count(*) AS rows, max(_ingested_at) AS ingested_at FROM bronze_trip_summary GROUP BY ALL ORDER BY _file_name"))
 
 # COMMAND ----------
@@ -84,7 +84,7 @@ display(spark.sql("SELECT _file_name, count(*) AS rows, max(_ingested_at) AS ing
 def build_silver():
     spark.sql("""
 CREATE OR REPLACE TABLE silver_trip_summary
-COMMENT '走行サマリー（1行＝1走行）。型をそろえ、trip_id で重複を除いたもの。列は docs/data-contract.md'
+COMMENT '走行サマリー（1行＝1走行）。型をそろえ、trip_id で重複を除いたもの。列の定義は docs/data-contract.md を参照'
 AS
 SELECT
   CAST(trip_date AS DATE)                    AS trip_date,
@@ -143,7 +143,7 @@ display(spark.table("test_ledger").limit(5))
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 4. Gold：走行ごとの指標（台帳と結合、仕込みのフラグ）と、1日の電力量・電費
+# MAGIC ## 4. Gold：走行ごとの指標（台帳と結合、仕込みを見つけるフラグ）と、1日の電力量・電費
 # MAGIC
 # MAGIC しきい値は試験手順書・要求仕様書（03章の PDF）に合わせています。
 # MAGIC
@@ -195,7 +195,7 @@ display(spark.sql("SELECT * FROM gold_daily_energy ORDER BY trip_date, vehicle_i
 
 # MAGIC %md
 # MAGIC ## 5. 1日の電力量と電費を見る
-# MAGIC 表示されたら、表の上の「+」→「可視化」で、`trip_date` を X 軸、`efficiency_wh_per_km` を Y 軸、`vehicle_id` をグループにした折れ線を作ってみましょう。
+# MAGIC 表示されたら、表の上の「+」→「可視化」で、`trip_date` を X 軸、`efficiency_wh_per_km` を Y 軸、`vehicle_id` をグループにした折れ線グラフを作ってみましょう。
 
 # COMMAND ----------
 
@@ -211,7 +211,7 @@ FROM gold_daily_energy ORDER BY trip_date, vehicle_id"""))
 # MAGIC 翌日（2026-12-02）の CSV を自分の取り込み元に置き、もう一度 Bronze → Gold を流します。
 # MAGIC 取り込まれる行は**新しいファイルの分だけ**です（チェックポイントが前回までを覚えている）。
 # MAGIC
-# MAGIC > ジョブ（`IS_SHARED_RUN`）として動いているときは、このセルは何もしません。
+# MAGIC > ジョブ（`IS_SHARED_RUN`）として動いているときは、このセクションのセルは何もしません。
 
 # COMMAND ----------
 
@@ -224,13 +224,13 @@ if not IS_SHARED_RUN:
 
 if not IS_SHARED_RUN:
     n = ingest_bronze()
-    print(f"今回取り込んだ行: {n}（新しいファイルの分だけ）")
+    print(f"今回取り込んだ行数: {n}（新しいファイルの分だけ）")
     display(spark.sql("SELECT _file_name, count(*) AS rows FROM bronze_trip_summary GROUP BY ALL ORDER BY _file_name DESC LIMIT 3"))
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Silver と Gold も作り直します（2〜4 で定義した関数をもう一度呼ぶだけ）。04章では、ジョブがこれを自動で行います。
+# MAGIC Silver と Gold も作り直します（2・4 で定義した関数をもう一度呼ぶだけ）。04章では、ジョブがこれを自動で行います。
 
 # COMMAND ----------
 

@@ -89,8 +89,8 @@ display(spark.table("bench_efficiency").orderBy("bench_id", "motor_rpm").limit(1
 
 # MAGIC %md
 # MAGIC ## ポイント
-# MAGIC - Python Data Source は、読み込み（バッチ・ストリーミング）と書き込みを Python で書けます。社内のライブラリをそのまま使えます。
-# MAGIC - MDF4 を `spark.read.format("mdf4")` で読む入口も、mdf4-lakeflow で同じしくみで作る予定です（05章、後日）。
+# MAGIC - Python Data Source では、読み込み（バッチ・ストリーミング）と書き込みを Python で書けます。社内のライブラリをそのまま使えます。
+# MAGIC - MDF4 を `spark.read.format("mdf4")` で読む入口も、同じしくみを使い、mdf4-lakeflow で作る予定です（05章、後日）。
 # MAGIC - コミュニティのコネクタは `pyspark-data-sources` などのパッケージとして配られています。
 # MAGIC
 # MAGIC ## 次に見るもの

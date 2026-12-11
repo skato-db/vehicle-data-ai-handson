@@ -38,6 +38,7 @@ print("仕様書の場所:", DOCS_ROOT, " / LLM:", LLM)
 q = (
     spark.readStream.format("cloudFiles")
     .option("cloudFiles.format", "binaryFile")
+    .option("cloudFiles.allowOverwrites", True)  # 同じファイル名で差し替えた文書も、もう一度取り込む
     .option("pathGlobFilter", "*.pdf")
     .option("recursiveFileLookup", True)
     .load(DOCS_ROOT)
@@ -59,9 +60,9 @@ display(spark.sql("SELECT doc_type, count(*) AS files, sum(length) AS bytes FROM
 # MAGIC %md
 # MAGIC ## 2. Silver：`ai_parse_document` でテキストにする
 # MAGIC
-# MAGIC - 出力は `VARIANT`（版 2.0）。`document.elements` に、見出し・本文・表（HTML）などの要素が順に入ります。
+# MAGIC - 出力は `VARIANT`（バージョン 2.0）。`document.elements` に、見出し・本文・表（HTML）などの要素が順に入ります。
 # MAGIC - ここでは要素の `content` をつなげて、1文書1行のテキストにします。
-# MAGIC - まだ処理していないファイルだけを処理します（`MERGE` の `WHEN NOT MATCHED`）。
+# MAGIC - まだ処理していないファイルと更新されたファイルだけを処理します（`LEFT ANTI JOIN` で絞り込み、`MERGE` で反映）。
 
 # COMMAND ----------
 
@@ -106,7 +107,7 @@ display(spark.sql("SELECT file_stem, doc_type, page_count, length(text) AS chars
 # MAGIC ## 3. Gold：`ai_query` で日本語の要約と要点を、決まった形で取り出す
 # MAGIC
 # MAGIC `responseFormat` に出力の形（STRUCT）を渡すと、LLM の答えがその形の JSON になります。`failOnError => false` にすると、
-# MAGIC 答えは `result`（JSON の文字列）、失敗は `errorMessage` に入るので、`from_json` で列にします。
+# MAGIC 答えは `result`（JSON の文字列）、失敗時のエラー内容は `errorMessage` に入るので、`from_json` で列にします。
 
 # COMMAND ----------
 
@@ -175,7 +176,7 @@ FROM gold_spec_doc_insights ORDER BY doc_type, doc_no, rev"""))
 
 # MAGIC %md
 # MAGIC ## 4. データと文書をつなぐ：走行IDで結合する
-# MAGIC 02章の Gold（走行ごとの指標）と、文書に出てくる走行IDを結合すると、「この走行について書かれた文書」が引けます。
+# MAGIC 02章の Gold（走行ごとの指標）と、この章で作った文書の表を走行IDで結合すると、「この走行について書かれた文書」が引けます。
 
 # COMMAND ----------
 

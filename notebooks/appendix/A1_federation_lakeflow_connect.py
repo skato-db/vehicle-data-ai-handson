@@ -27,7 +27,7 @@
 
 CONN = ENV.get("federation_connection", "")
 FCAT = ENV.get("federation_catalog", "")
-assert CONN, "UC の接続がありません。setup.sh を --skip lakebase なしで流してください。"
+assert CONN, "UC の接続がありません。setup.sh を --skip lakebase なしで実行してください。"
 print("接続:", CONN, " 外部カタログ:", FCAT or "（なし。remote_query で読む）")
 
 # COMMAND ----------
@@ -52,7 +52,7 @@ display(pg("SELECT vehicle_id, model_code, build_phase, tire_size, rdyn_m, updat
 
 # MAGIC %md
 # MAGIC ## 2. 取り込んだデータ（Gold）と、その場で読んだ DB を結合する
-# MAGIC ソフトの版の履歴（DB）と、走行の指標（02章の Gold）を結合します。DB の側はコピーしていないので、DB を直せば次のクエリにすぐ反映されます。
+# MAGIC ソフトの版の履歴（DB）と、走行の指標（02章の Gold）を結合します。DB の側はコピーしていないので、DB を更新すれば次のクエリにすぐ反映されます。
 
 # COMMAND ----------
 
@@ -80,8 +80,8 @@ display(pg("SELECT * FROM test_mgmt.parts_master WHERE part_name LIKE '%ポン�
 
 # MAGIC %md
 # MAGIC ## ポイント
-# MAGIC - **向いている**：毎回最新を少しだけ読む（マスタ、台帳）。コピーしないので、鮮度の管理が要らない。
-# MAGIC - **向いていない**：大量の履歴を何度も集計する。DB に負荷がかかるので、B（Lakeflow Connect）で取り込む。
+# MAGIC - **向いている**：毎回最新を少しだけ読む（マスタ、台帳）。コピーしないので、鮮度の管理が要りません。
+# MAGIC - **向いていない**：大量の履歴を何度も集計する。DB に負荷がかかるので、B（Lakeflow Connect）で取り込みます。
 # MAGIC - 権限は UC で管理します（接続の `USE CONNECTION`、外部カタログの `SELECT`）。DB のパスワードは UC シークレットに入れ、接続にだけ使わせます。
 # MAGIC
 

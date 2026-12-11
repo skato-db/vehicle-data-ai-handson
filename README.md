@@ -14,7 +14,7 @@
 | 04 | `04_jobs_file_arrival` | 02と03を Lakeflow Jobs でつなぎ、ファイル到着トリガーで自動実行 | 15分 |
 | 05 | （後日） | MDF4（物理値）を impulse の `mdf_signals` で並列に読み、Gold（走行ごとの指標）にする。バスロギング＋DBC は付録で `mdf4-lakeflow`（別に開発中）を使う予定 | 30分 |
 | 06 | `06_app_builder` | Genie App Builder で振り返りアプリ（Beta。使えない環境は AI/BI ダッシュボード） | 25分 |
-| 07 | `07_genie_agent` | Genie Agent（表・仕様書のボリューム・GitHub の MCP）を API で呼ぶ、アプリにつなぐ | 30分 |
+| 07 | `07_genie_agent` | Genie Agent（表・仕様書のボリューム・GitHub の MCP）を API で呼び、アプリにつなぐ | 30分 |
 | 08 | `08_rag_next` | RAG エージェント（`skato-db/databricks-rag-handson` への案内） | 5分 |
 
 付録（任意。01章の表の各方式のデモ）：
@@ -25,7 +25,7 @@
 | `appendix/A2_zerobus` | Zerobus Ingest の Python SDK で走行テレメトリを送る | 5分 |
 | `appendix/A3_python_data_source` | Python Data Source で独自の API（架空の台上試験機）を読む | 5分 |
 
-各機能の GA/Preview は [docs/feature-status.md](docs/feature-status.md)、CSV の列と走行IDの決まりは [docs/data-contract.md](docs/data-contract.md)。
+各機能の GA/Preview 状況は [docs/feature-status.md](docs/feature-status.md)、CSV の列と走行IDの決まりは [docs/data-contract.md](docs/data-contract.md) にまとめた。
 
 ## 準備（講師）
 
@@ -51,7 +51,7 @@ scripts/setup.sh --profile <p> --catalog <c> --storage volume
 | `--storage` | `volume` | `s3`：S3＋外部ロケーション／`volume`：UC ボリュームで代える |
 | `--learner-group` | `account users` | UC と Genie Agent を共有するグループ |
 | `--grant-catalog` | なし | 既存のカタログにも `USE CATALOG` を付ける（既定は、setup が作ったカタログだけ） |
-| `--skip` | なし | `lakebase,zerobus,genie,job,notebooks,mcp` を飛ばす |
+| `--skip` | なし | 指定した処理（`lakebase,zerobus,genie,job,notebooks,mcp` から選択）を飛ばす |
 
 setup.sh は何度流しても同じ状態になる（「探して、なければ作る、あれば更新」）。作るもの：
 

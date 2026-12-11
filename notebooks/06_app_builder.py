@@ -9,7 +9,7 @@
 # MAGIC | 前提 | 02章の Gold があること（共有スキーマの `gold_daily_energy`・`gold_trip_summary`） |
 # MAGIC | 状態 | Genie App Builder・App Spaces：**Beta**（ワークスペースの管理者が Previews ページで **Governed agentic app-building** を有効にする） |
 # MAGIC
-# MAGIC > このノートブックは手順書です。操作はワークスペースの画面で行います。最後のセルで、使えるかどうかを確かめられます。
+# MAGIC > このノートブックは手順書です。操作はワークスペースの画面で行います。「0. 使えるか確かめる」のセルで、使えるかどうかを確かめられます。
 # MAGIC > 使えない環境では、[代わりの手順](#代わりの手順) に進んでください。
 
 # COMMAND ----------
@@ -42,13 +42,13 @@ print("Genie App Builder:", "使える" if APP_BUILDER else "使えない → �
 # MAGIC %md
 # MAGIC ## 1. アプリを作る（画面の操作）
 # MAGIC
-# MAGIC 1. 左のメニューの **Apps** を開き、左のナビゲーションの **Build** タブを押す。
-# MAGIC 2. App Space に **default-app-space** を選ぶ。
-# MAGIC 3. 名前に `ev-x-trip-review-<自分の名前>` と入れる（名前に社名・顧客名を入れない）。
-# MAGIC 4. 下の「最初のプロンプト」を貼って送る。
-# MAGIC 5. プレビューが出たら **Sign in** を押して、別のタブでサインインする（ポップアップを許可）。
-# MAGIC 6. 下の「追加のプロンプト」で1つずつ直していく。
-# MAGIC 7. よければ **Deploy**。
+# MAGIC 1. 左のメニューの **Apps** を開き、左のナビゲーションの **Build** タブを押します。
+# MAGIC 2. App Space に **default-app-space** を選びます。
+# MAGIC 3. 名前に `ev-x-trip-review-<自分の名前>` と入れます（名前に社名・顧客名は入れないでください）。
+# MAGIC 4. 下の「最初のプロンプト」を貼って送ります。
+# MAGIC 5. プレビューが出たら **Sign in** を押して、別のタブでサインインします（ポップアップを許可してください）。
+# MAGIC 6. 下の「追加のプロンプト」で1つずつ直していきます。
+# MAGIC 7. 問題なければ **Deploy** を押します。
 # MAGIC
 # MAGIC ### 最初のプロンプト（短く始める）
 # MAGIC 次のセルを実行すると、自分の環境の表の名前を入れたプロンプトが表示されます。
@@ -60,7 +60,7 @@ print(f"""試験車の走行を振り返る1ページのアプリを作ってく
 - データ：{T}.gold_daily_energy（1日×車両の電力量と電費）と {T}.gold_trip_summary（1行＝1走行）
 - 上に、期間の電力量の合計（energy_net_kwh）、平均の電費（efficiency_wh_per_km、Wh/km）、走行数の3つの数字
 - 真ん中に、車両ごとの1日の電費の折れ線（X：trip_date、Y：efficiency_wh_per_km、色：vehicle_id）
-- 下に、電費の悪い順の走行のランキング（上位10、trip_id、scenario、efficiency_wh_per_km、ecu_sw_version）
+- 下に、電費の悪い走行のランキング（悪い順に上位10件、trip_id、scenario、efficiency_wh_per_km、ecu_sw_version）
 - 車両の絞り込み（既定はすべて）
 - 画面の文字は日本語""")
 
@@ -75,8 +75,8 @@ print(f"""試験車の走行を振り返る1ページのアプリを作ってく
 # MAGIC 4. （07章の後で）右下に Genie Agent（ID は 07章で表示）に質問できるチャットを付けて。質問と一緒に、選んでいる走行IDを渡して。
 # MAGIC
 # MAGIC ### うまくいかないとき
-# MAGIC - プレビューが「Connecting to compute」のまま：ブラウザが `*.databricksapps.com` に届いていない（IP アクセスリスト、Private Link）。
-# MAGIC - 表が見えない：アプリは**サインインした人の権限**で表を読みます。自分が `SELECT` を持っているか確かめる。
+# MAGIC - プレビューが「Connecting to compute」のまま：ブラウザから `*.databricksapps.com` に接続できていません（IP アクセスリスト、Private Link）。
+# MAGIC - 表が見えない：アプリは**サインインした人の権限**で表を読みます。自分が `SELECT` 権限を持っているか確かめます。
 # MAGIC - default-app-space では、作ったアプリを自分で共有できません。管理者に共有してもらいます。
 # MAGIC
 # MAGIC ### 地図と時系列について
@@ -91,7 +91,7 @@ print(f"""試験車の走行を振り返る1ページのアプリを作ってく
 # MAGIC | 代わり | できること | 準備 |
 # MAGIC |---|---|---|
 # MAGIC | **A. AI/BI ダッシュボード** `EV-X 走行の振り返り` | 電費の推移、シナリオごとの電費、仕込みのある走行の表。Genie で質問もできる | setup.sh がバンドルで作成済み（下のセルでリンクを表示） |
-# MAGIC | **B. AppKit のアプリ（コードで作る）** | App Builder と同じしくみ（AppKit）のアプリを、自分で書いて deploy する | 07章の「AppKit の例」 |
+# MAGIC | **B. AppKit のアプリ（コードで作る）** | App Builder と同じしくみ（AppKit）のアプリを、自分で書いてデプロイする | 07章の「AppKit の例」 |
 
 # COMMAND ----------
 
@@ -105,4 +105,4 @@ else:
 
 # MAGIC %md
 # MAGIC ## 次に見るもの
-# MAGIC - **07章**：Genie Agent を作り（setup.sh で作成済み）、API でアプリやノートブックから呼ぶ
+# MAGIC - **07章**：setup.sh で作成済みの Genie Agent を使い、API でアプリやノートブックから呼び出します

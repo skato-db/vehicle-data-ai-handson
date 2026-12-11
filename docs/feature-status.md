@@ -12,9 +12,9 @@
 | Genie App Builder・App Spaces | **Beta**（Previews の「Governed agentic app-building」）。東京は対象リージョン。Beta の間は無料 | 06 | https://docs.databricks.com/aws/en/dev-tools/databricks-apps/genie-app-builder |
 | Genie Agents（旧 Genie Spaces） | GA（サブエージェントは Beta） | 07 | https://docs.databricks.com/aws/en/genie-agents/ |
 | Genie Agent のボリュームのファイルの分析 | GA。**東京は、アカウントの管理者が cross-Geo processing を有効にする必要がある**。マネージドボリュームだけ | 07 | https://docs.databricks.com/aws/en/genie-agents/volumes |
-| Genie Agent の MCP コネクタ | ページに表記なし（Glean コネクタは Beta）。Agent mode だけ。SP からは使えない | 07 | https://docs.databricks.com/aws/en/genie-agents/external-tools |
+| Genie Agent の MCP コネクタ | ページに表記なし（Glean コネクタは Beta）。Agent mode だけ。サービスプリンシパル（SP）からは使えない | 07 | https://docs.databricks.com/aws/en/genie-agents/external-tools |
 | Agent mode の API（`/genie/agents/{id}/responses`） | GA（`execution_mode` は Beta） | 07 | https://docs.databricks.com/api/genie/v1/agent-mode-create-response |
-| Genie Agents API（`/api/2.0/genie/agents`、definition 形式） | GA。バンドルの `genie_agents` は CLI 1.29.0 以上と direct エンジン | setup | https://docs.databricks.com/aws/en/genie-agents/manage-using-api |
+| Genie Agents API（`/api/2.0/genie/agents`、definition 形式） | GA。バンドルの `genie_agents` には CLI 1.29.0 以上と direct エンジンが必要 | setup | https://docs.databricks.com/aws/en/genie-agents/manage-using-api |
 | Genie Agent の MCP エンドポイント（外の MCP クライアントから呼ぶ） | Public Preview | （参考） | https://docs.databricks.com/aws/en/agents/mcp-tools/genie-agent |
 | Unity Gateway | GA（`system.ai.dbsql`・`sandbox`・`web_search` は Beta） | 07 | https://docs.databricks.com/aws/en/agents/mcp-tools/built-in-mcp-services |
 | Lakehouse Federation（PostgreSQL）、`remote_query` | GA | 付録 A1 | https://docs.databricks.com/aws/en/query-federation/postgresql |
@@ -31,4 +31,4 @@
 | Zerobus Ingest | GA（C++・C# の SDK は Beta）。東京で動くことを auto-demo で確認 | 付録 A2 | https://docs.databricks.com/aws/en/ingestion/zerobus-overview |
 | OpenSharing（旧 Delta Sharing） | GA（Global Distribution は Beta） | 01（表） | https://docs.databricks.com/aws/en/data-sharing/ |
 | ファイルのアップロード（UI、ボリューム） | GA（FILE 型は Beta） | 01（表） | https://docs.databricks.com/aws/en/ingestion/file-upload/ |
-| UC シークレット（`databricks secrets-uc`） | ページに表記なし。auto-demo では SQL の `GRANT ... ON SECRET` が「UC_SECRETS_NOT_ENABLED」になり、REST の権限 API では付けられた | setup・付録 A1・A2 | https://docs.databricks.com/aws/en/security/secrets/unity-catalog-secrets |
+| UC シークレット（`databricks secrets-uc`） | ページに表記なし。auto-demo では SQL の `GRANT ... ON SECRET` が「UC_SECRETS_NOT_ENABLED」になり、REST の権限 API では権限を付与できた | setup・付録 A1・A2 | https://docs.databricks.com/aws/en/security/secrets/unity-catalog-secrets |

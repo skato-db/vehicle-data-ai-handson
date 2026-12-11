@@ -47,7 +47,7 @@ LLM = ENV.get("llm_endpoint", "databricks-claude-sonnet-4-6")
 WAREHOUSE_ID = ENV.get("warehouse_id", "")
 GENIE_AGENT_ID = ENV.get("genie_agent_id", "")
 
-assert CATALOG, "カタログが決まっていません。setup.sh を流したか、ウィジェット catalog に入れてください。"
+assert CATALOG, "カタログが決まっていません。setup.sh を実行するか、ウィジェット catalog に値を入れてください。"
 spark.sql(f"USE CATALOG `{CATALOG}`")
 try:
     spark.sql(f"USE SCHEMA `{MY_SCHEMA}`")

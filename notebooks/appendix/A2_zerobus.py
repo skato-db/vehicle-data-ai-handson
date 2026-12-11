@@ -16,7 +16,7 @@
 # MAGIC                      Kafka も中継サーバーも要らない
 # MAGIC ```
 # MAGIC
-# MAGIC > サーバーレスの環境の版 4 以上で動かしてください（UC シークレットを `dbutils.secrets` で読むため）。
+# MAGIC > サーバーレス環境のバージョン 4 以上で動かしてください（UC シークレットを `dbutils.secrets` で読むため）。
 
 # COMMAND ----------
 
@@ -42,7 +42,7 @@ try:
     READY = True
 except Exception as e:  # noqa: BLE001
     READY = False
-    print("シークレットを読めません（setup.sh で Zerobus の手順が飛ばされたか、READ SECRET がない）:", str(e)[:200])
+    print("シークレットを読めません（setup.sh で Zerobus の手順が飛ばされたか、READ SECRET 権限がない）:", str(e)[:200])
 
 # COMMAND ----------
 
@@ -109,7 +109,7 @@ FROM {TABLE} WHERE sender = '{USER_KEY}' GROUP BY trip_id ORDER BY last_ts DESC 
 # MAGIC %md
 # MAGIC ## ポイント
 # MAGIC - 表の列が「受け付ける形」の約束です。Zerobus は表の形を自動では変えません。形を変えるときは、先に表を変えてから送り手を直します。
-# MAGIC - 認証は SP の OAuth（既定）か、外部の IdP の連携。SP には `USE CATALOG`・`USE SCHEMA`・表の `MODIFY, SELECT` だけを付けます。
+# MAGIC - 認証は SP の OAuth（既定）か、外部 IdP との連携です。SP には `USE CATALOG`・`USE SCHEMA`・表の `MODIFY, SELECT` だけを付けます。
 # MAGIC - 大量に送るときは Protocol Buffers か Arrow Flight を使います（JSON は簡単だが遅い）。
 # MAGIC - MDF4 のようなファイルで記録するなら C（Auto Loader）、走りながら送るなら D（Zerobus）。両方を同じ Gold に揃えることもできます。
 # MAGIC
