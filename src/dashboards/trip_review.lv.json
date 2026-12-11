@@ -1,0 +1,326 @@
+{
+  "datasets": [
+    {
+      "name": "ds_daily",
+      "displayName": "1日の電力量と電費",
+      "queryLines": [
+        "SELECT trip_date, vehicle_id, efficiency_wh_per_km, energy_net_kwh, round(regen_ratio * 100, 1) AS regen_pct\n",
+        "FROM gold_daily_energy\n"
+      ]
+    },
+    {
+      "name": "ds_trips",
+      "displayName": "走行ごとの指標",
+      "queryLines": [
+        "SELECT trip_id, trip_date, vehicle_id, scenario, ecu_sw_version, efficiency_wh_per_km, max_motor_temp_c,\n",
+        "  torque_limit_events, slip_events, round(regen_ratio * 100, 1) AS regen_pct, fault_flag_count,\n",
+        "  is_torque_limited, is_high_slip, is_low_regen, has_fault\n",
+        "FROM gold_trip_summary\n"
+      ]
+    },
+    {
+      "name": "ds_flags",
+      "displayName": "仕込みのある走行",
+      "queryLines": [
+        "SELECT trip_id, vehicle_id, scenario, ecu_sw_version, max_motor_temp_c, torque_limit_events, slip_events,\n",
+        "  round(regen_ratio * 100, 1) AS regen_pct, ambient_temp_c, soc_start_pct, fault_flag_count\n",
+        "FROM gold_trip_summary\n",
+        "WHERE is_torque_limited OR is_high_slip OR is_low_regen OR has_fault\n",
+        "ORDER BY trip_id\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "review",
+      "displayName": "走行の振り返り",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## EV-X 評価走行の振り返り\n",
+                "02章の Gold（gold_daily_energy・gold_trip_summary）から作ったダッシュボード（Genie App Builder が使えない環境の代わり）。"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "daily_eff",
+            "queries": [
+              {
+                "name": "q",
+                "query": {
+                  "datasetName": "ds_daily",
+                  "fields": [
+                    {
+                      "name": "trip_date",
+                      "expression": "`trip_date`"
+                    },
+                    {
+                      "name": "vehicle_id",
+                      "expression": "`vehicle_id`"
+                    },
+                    {
+                      "name": "efficiency_wh_per_km",
+                      "expression": "`efficiency_wh_per_km`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "trip_date",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "日付"
+                },
+                "y": {
+                  "fieldName": "efficiency_wh_per_km",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "電費 Wh/km"
+                },
+                "color": {
+                  "fieldName": "vehicle_id",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "車両"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "1日の電費（車両ごと）"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "scenario_eff",
+            "queries": [
+              {
+                "name": "q",
+                "query": {
+                  "datasetName": "ds_trips",
+                  "fields": [
+                    {
+                      "name": "scenario",
+                      "expression": "`scenario`"
+                    },
+                    {
+                      "name": "vehicle_id",
+                      "expression": "`vehicle_id`"
+                    },
+                    {
+                      "name": "avg(efficiency_wh_per_km)",
+                      "expression": "AVG(`efficiency_wh_per_km`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "scenario",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "シナリオ"
+                },
+                "y": {
+                  "fieldName": "avg(efficiency_wh_per_km)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "平均の電費 Wh/km"
+                },
+                "color": {
+                  "fieldName": "vehicle_id",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "車両"
+                }
+              },
+              "mark": {
+                "layout": "group"
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "シナリオごとの電費（ランキング）"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "flags",
+            "queries": [
+              {
+                "name": "q",
+                "query": {
+                  "datasetName": "ds_flags",
+                  "fields": [
+                    {
+                      "name": "trip_id",
+                      "expression": "`trip_id`"
+                    },
+                    {
+                      "name": "vehicle_id",
+                      "expression": "`vehicle_id`"
+                    },
+                    {
+                      "name": "scenario",
+                      "expression": "`scenario`"
+                    },
+                    {
+                      "name": "ecu_sw_version",
+                      "expression": "`ecu_sw_version`"
+                    },
+                    {
+                      "name": "max_motor_temp_c",
+                      "expression": "`max_motor_temp_c`"
+                    },
+                    {
+                      "name": "torque_limit_events",
+                      "expression": "`torque_limit_events`"
+                    },
+                    {
+                      "name": "slip_events",
+                      "expression": "`slip_events`"
+                    },
+                    {
+                      "name": "regen_pct",
+                      "expression": "`regen_pct`"
+                    },
+                    {
+                      "name": "ambient_temp_c",
+                      "expression": "`ambient_temp_c`"
+                    },
+                    {
+                      "name": "soc_start_pct",
+                      "expression": "`soc_start_pct`"
+                    },
+                    {
+                      "name": "fault_flag_count",
+                      "expression": "`fault_flag_count`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "trip_id",
+                    "displayName": "走行ID"
+                  },
+                  {
+                    "fieldName": "vehicle_id",
+                    "displayName": "車両"
+                  },
+                  {
+                    "fieldName": "scenario",
+                    "displayName": "シナリオ"
+                  },
+                  {
+                    "fieldName": "ecu_sw_version",
+                    "displayName": "ソフトの版"
+                  },
+                  {
+                    "fieldName": "max_motor_temp_c",
+                    "displayName": "最高モーター温度 °C"
+                  },
+                  {
+                    "fieldName": "torque_limit_events",
+                    "displayName": "トルク制限の回数"
+                  },
+                  {
+                    "fieldName": "slip_events",
+                    "displayName": "スリップ"
+                  },
+                  {
+                    "fieldName": "regen_pct",
+                    "displayName": "回生の割合 %"
+                  },
+                  {
+                    "fieldName": "ambient_temp_c",
+                    "displayName": "外気温 °C"
+                  },
+                  {
+                    "fieldName": "soc_start_pct",
+                    "displayName": "開始 SOC %"
+                  },
+                  {
+                    "fieldName": "fault_flag_count",
+                    "displayName": "故障フラグ"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "仕込みのある走行（トルク制限・スリップ・低い回生・故障フラグ）"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 7
+          }
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "visualizationColors": [
+        "#0072B2",
+        "#E69F00",
+        "#009E73",
+        "#CC79A7",
+        "#D55E00",
+        "#56B4E9"
+      ]
+    }
+  }
+}

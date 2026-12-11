@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang='ja'><head><meta charset='utf-8'><title>DRBFM：タイヤ交換時の動的半径の変更</title><style>
+@page { size: A4; margin: 18mm 16mm; }
+body { font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif; font-size: 10.5pt; line-height: 1.6; }
+h1 { font-size: 16pt; border-bottom: 2px solid #333; padding-bottom: 4px; }
+h2 { font-size: 12.5pt; margin-top: 18px; border-left: 5px solid #1b5e7a; padding-left: 6px; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0; }
+th, td { border: 1px solid #888; padding: 3px 6px; font-size: 9.5pt; vertical-align: top; }
+th { background: #e8eef2; }
+.meta td { border: 1px solid #bbb; }
+.notice { font-size: 8.5pt; color: #666; margin-top: 24px; }
+</style></head><body><h1>DRBFM：タイヤ交換時の動的半径の変更</h1><table class='meta'><tr><th>文書番号</th><td>DRBFM-EVX-C-103-Rdyn</td></tr><tr><th>版</th><td>rev1</td></tr><tr><th>種類</th><td>DRBFM</td></tr><tr><th>機種</th><td>EVX（架空の試験車。eAxle 1基、前輪駆動、電池 78 kWh）</td></tr><tr><th>発行日</th><td>2026-11-22</td></tr><tr><th>作成</th><td>車両統合制御</td></tr><tr><th>状態</th><td>完了</td></tr></table><h2>変更点</h2><p>タイヤの外径の変更（EVX01）と、EVX-C-103 の Rdyn の更新。</p><h2>心配点と対応</h2><table><tr><th>変更点</th><th>心配点</th><th>影響</th><th>対応</th></tr><tr><td>Rdyn 0.318→0.329 m</td><td>車速の推定がずれる</td><td>TCS の判定の遅れ・早まり</td><td>GPS の車速と比べて誤差 1 % 以下を確認</td></tr><tr><td>タイヤ交換</td><td>パラメータの更新漏れ</td><td>スリップの増加（DR-2026-033）</td><td>EVX-TP-02 に試験前の確認を追加</td></tr></table><p class='notice'>本書は教材用に作成した架空の文書であり、実在の製品・組織とは関係ありません。</p></body></html>

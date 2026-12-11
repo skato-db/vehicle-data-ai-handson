@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang='ja'><head><meta charset='utf-8'><title>不具合報告書：低温で回生の割合が要求を下回る</title><style>
+@page { size: A4; margin: 18mm 16mm; }
+body { font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif; font-size: 10.5pt; line-height: 1.6; }
+h1 { font-size: 16pt; border-bottom: 2px solid #333; padding-bottom: 4px; }
+h2 { font-size: 12.5pt; margin-top: 18px; border-left: 5px solid #1b5e7a; padding-left: 6px; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0; }
+th, td { border: 1px solid #888; padding: 3px 6px; font-size: 9.5pt; vertical-align: top; }
+th { background: #e8eef2; }
+.meta td { border: 1px solid #bbb; }
+.notice { font-size: 8.5pt; color: #666; margin-top: 24px; }
+</style></head><body><h1>不具合報告書：低温で回生の割合が要求を下回る</h1><table class='meta'><tr><th>文書番号</th><td>DR-2026-036</td></tr><tr><th>版</th><td>rev1</td></tr><tr><th>種類</th><td>不具合報告書</td></tr><tr><th>機種</th><td>EVX（架空の試験車。eAxle 1基、前輪駆動、電池 78 kWh）</td></tr><tr><th>発行日</th><td>2026-11-27</td></tr><tr><th>作成</th><td>試験評価 → 車両統合制御</td></tr><tr><th>状態</th><td>対策検討中</td></tr></table><h2>現象</h2><p>11/19 朝（外気温 −3〜−0.5 °C）の回生評価で、回生の割合が 3〜7 % だった（常温は 30〜37 %）。REQ-REG-004（低温でも 50 % 以上）を満たさない。</p><h2>原因</h2><p>EVX-C-102 rev1 で、セル最低温度が 0 °C 未満のとき受け入れ電力を 30 % に絞っている。さらに朝は電池が冷えたままで、受け入れが下がっていた。</p><h2>対策案</h2><p>EVX-C-102 rev2：受け入れの絞りを 50 % にし、走行前の電池の暖機（プレコンディショニング）を加える。DRBFM で影響を確かめる。</p><h2>関連する走行</h2><p>EVX01-20261119-01, EVX01-20261119-02, EVX03-20261119-01, EVX03-20261119-02</p><h2>補足</h2><p>11/27 の EVX03（SOC 96 % 以上で開始）の回生の割合が低いのは満充電の保護によるもので、本件とは別。</p><p class='notice'>本書は教材用に作成した架空の文書であり、実在の製品・組織とは関係ありません。</p></body></html>

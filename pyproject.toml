@@ -1,0 +1,30 @@
+[project]
+name = "vehicle-handson"
+version = "0.1.0"
+description = "車両の試験データ×AI ハンズオン教材（合成データの生成とセットアップ用ツール）"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+docs = ["plutoprint>=0.9"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vehicle_handson"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "scripts/lib"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]  # 日本語の文書・指示文が長いため

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# pre-push hook (dab-only / Python). GitHub Actions is NOT used — quality is
+# enforced locally on every `git push`.
+#
+# Order: lint (ruff) -> format (ruff format --check) -> test (pytest) -> validate (bundle)
+#
+# Enable once per clone:
+#   git config core.hooksPath .githooks
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "${ROOT}"
+
+echo "[pre-push] ruff lint..."
+ruff check .
+
+echo "[pre-push] ruff format check..."
+ruff format --check .
+
+echo "[pre-push] pytest..."
+python3 -m pytest -q
+
+echo "[pre-push] databricks bundle validate..."
+if command -v databricks >/dev/null 2>&1; then
+  databricks bundle validate >/dev/null
+else
+  echo "[pre-push] databricks CLI not found — skipping bundle validate"
+fi
+
+echo "[pre-push] OK"

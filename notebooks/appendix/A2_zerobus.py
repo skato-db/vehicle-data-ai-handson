@@ -1,0 +1,118 @@
+# Databricks notebook source
+# MAGIC %md
+# MAGIC # 付録 A2 発生元から送る：Zerobus Ingest で走行中のテレメトリを直接書き込む
+# MAGIC
+# MAGIC 01章の表の区分 D のデモです。本編には不要です。
+# MAGIC
+# MAGIC | 項目 | 内容 |
+# MAGIC |---|---|
+# MAGIC | 目的 | 車両や台上の計測 PC（ここではこのノートブック）から、Python SDK で Delta の表へ直接レコードを送る |
+# MAGIC | 所要時間 | 約5分 |
+# MAGIC | 前提 | setup.sh が宛先の表、送信用のサービスプリンシパル（SP）、その OAuth シークレット（UC シークレット）を用意してあること |
+# MAGIC | 状態 | Zerobus Ingest：GA（Python SDK：GA） |
+# MAGIC
+# MAGIC ```
+# MAGIC 計測 PC（Python SDK、gRPC）── OAuth（SP）──▶ Zerobus のエンドポイント ──▶ <共有スキーマ>.telemetry_zerobus（Delta）
+# MAGIC                      Kafka も中継サーバーも要らない
+# MAGIC ```
+# MAGIC
+# MAGIC > サーバーレスの環境の版 4 以上で動かしてください（UC シークレットを `dbutils.secrets` で読むため）。
+
+# COMMAND ----------
+
+# MAGIC %pip install -q databricks-zerobus-ingest-sdk
+# MAGIC %restart_python
+
+# COMMAND ----------
+
+# MAGIC %run ../_config
+
+# COMMAND ----------
+
+ENDPOINT = ENV.get("zerobus_endpoint", "")
+CLIENT_ID = ENV.get("zerobus_client_id", "")
+SECRET_FQN = ENV.get("zerobus_secret", "")
+TABLE = ENV.get("zerobus_table", f"{CATALOG}.{SHARED}.telemetry_zerobus")
+HOST = spark.conf.get("spark.databricks.workspaceUrl")
+print("エンドポイント:", ENDPOINT, "\n宛先:", TABLE, "\nSP:", CLIENT_ID)
+
+try:
+    _c, _s, _k = SECRET_FQN.split(".")
+    CLIENT_SECRET = dbutils.secrets.get(catalog=_c, schema=_s, key=_k)
+    READY = True
+except Exception as e:  # noqa: BLE001
+    READY = False
+    print("シークレットを読めません（setup.sh で Zerobus の手順が飛ばされたか、READ SECRET がない）:", str(e)[:200])
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## 1. 走行を模擬して 10 Hz で 60 秒分を送る
+# MAGIC 登坂で、モーター温度が上がっていく様子を作ります。1件ずつ `ingest_record_offset` で送り、最後にまとめて届いたことを確かめます。
+
+# COMMAND ----------
+
+import math
+import random
+from datetime import datetime, timedelta, timezone
+
+TRIP_ID = f"LIVE-{USER_KEY}-{datetime.now():%H%M%S}"
+
+
+def telemetry(n=600):
+    t0 = datetime.now(timezone.utc)
+    temp = 118.0
+    for i in range(n):
+        speed = 60 + 3 * math.sin(i / 40) + random.uniform(-0.5, 0.5)
+        torque = 210 + 25 * math.sin(i / 25)
+        temp += 0.06 + random.uniform(-0.01, 0.02)
+        yield {
+            "sender": USER_KEY, "trip_id": TRIP_ID, "vehicle_id": "EVX02",
+            "ts": int((t0 + timedelta(milliseconds=100 * i)).timestamp() * 1_000_000),
+            "speed_kmh": round(speed, 2), "motor_rpm": round(speed * 95.5, 1), "torque_nm": round(torque, 1),
+            "motor_temp_c": round(temp, 2), "soc_pct": round(82 - i * 0.004, 3),
+            "lat": 35.0 + i * 1e-5, "lon": 137.0 + i * 1e-5,
+        }
+
+
+if READY:
+    from zerobus.sdk.shared import TableProperties
+    from zerobus.sdk.sync import ZerobusSdk
+
+    sdk = ZerobusSdk(ENDPOINT, f"https://{HOST}")
+    stream = sdk.create_stream(CLIENT_ID, CLIENT_SECRET, TableProperties(TABLE))
+    sent = 0
+    try:
+        for rec in telemetry():
+            stream.ingest_record_offset(rec)
+            sent += 1
+        stream.flush()
+    finally:
+        stream.close()
+    print(f"送った: {sent} 件（trip_id={TRIP_ID}）")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## 2. 表に届いたかを見る
+# MAGIC Zerobus で書いたレコードは、数秒で Delta の表から読めます。
+
+# COMMAND ----------
+
+display(spark.sql(f"""
+SELECT trip_id, count(*) AS records, min(ts) AS first_ts, max(ts) AS last_ts,
+       round(max(motor_temp_c),1) AS max_motor_temp_c, round(avg(speed_kmh),1) AS avg_speed_kmh
+FROM {TABLE} WHERE sender = '{USER_KEY}' GROUP BY trip_id ORDER BY last_ts DESC LIMIT 5"""))
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## ポイント
+# MAGIC - 表の列が「受け付ける形」の約束です。Zerobus は表の形を自動では変えません。形を変えるときは、先に表を変えてから送り手を直します。
+# MAGIC - 認証は SP の OAuth（既定）か、外部の IdP の連携。SP には `USE CATALOG`・`USE SCHEMA`・表の `MODIFY, SELECT` だけを付けます。
+# MAGIC - 大量に送るときは Protocol Buffers か Arrow Flight を使います（JSON は簡単だが遅い）。
+# MAGIC - MDF4 のようなファイルで記録するなら C（Auto Loader）、走りながら送るなら D（Zerobus）。両方を同じ Gold に揃えることもできます。
+# MAGIC
+# MAGIC ## 次に見るもの
+# MAGIC - 本編に戻る：**02章**（Auto Loader）
+# MAGIC - ほかの付録：`A1_federation_lakeflow_connect`、`A3_python_data_source`

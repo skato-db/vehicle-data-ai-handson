@@ -1,0 +1,36 @@
+# 04章で見るジョブ：S3（またはボリューム）の共有フォルダに走行サマリーの CSV が届いたら、
+# 02章（Auto Loader → Bronze/Silver/Gold）と 03章（仕様書の要約）を共有スキーマに対して流す。
+resources:
+  jobs:
+    vehicle_handson_daily:
+      name: vehicle-handson-daily
+      description: 走行サマリー CSV の到着で、Bronze/Silver/Gold と仕様書の要約を更新する（ハンズオン教材）
+      max_concurrent_runs: 1
+      queue:
+        enabled: true
+      trigger:
+        pause_status: UNPAUSED
+        file_arrival:
+          url: ${var.landing_root}/shared/trip_summary/
+          min_time_between_triggers_seconds: 60
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: shared_schema
+          default: ${var.shared_schema}
+        - name: my_schema
+          default: ${var.shared_schema}
+      tasks:
+        - task_key: ingest_trip_summary
+          notebook_task:
+            notebook_path: ../notebooks/02_autoloader_medallion.py
+        - task_key: summarize_spec_docs
+          notebook_task:
+            notebook_path: ../notebooks/03_spec_docs_ai.py
+          depends_on:
+            - task_key: ingest_trip_summary
+      permissions:
+        - group_name: ${var.learner_group}
+          level: CAN_MANAGE_RUN
+      tags:
+        project: vehicle-data-ai-handson

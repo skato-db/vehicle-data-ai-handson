@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang='ja'><head><meta charset='utf-8'><title>フェールセーフ（LIMP モード遷移）制御仕様書</title><style>
+@page { size: A4; margin: 18mm 16mm; }
+body { font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif; font-size: 10.5pt; line-height: 1.6; }
+h1 { font-size: 16pt; border-bottom: 2px solid #333; padding-bottom: 4px; }
+h2 { font-size: 12.5pt; margin-top: 18px; border-left: 5px solid #1b5e7a; padding-left: 6px; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0; }
+th, td { border: 1px solid #888; padding: 3px 6px; font-size: 9.5pt; vertical-align: top; }
+th { background: #e8eef2; }
+.meta td { border: 1px solid #bbb; }
+.notice { font-size: 8.5pt; color: #666; margin-top: 24px; }
+</style></head><body><h1>フェールセーフ（LIMP モード遷移）制御仕様書</h1><table class='meta'><tr><th>文書番号</th><td>EVX-C-104</td></tr><tr><th>版</th><td>rev1</td></tr><tr><th>種類</th><td>制御仕様書</td></tr><tr><th>機種</th><td>EVX（架空の試験車。eAxle 1基、前輪駆動、電池 78 kWh）</td></tr><tr><th>発行日</th><td>2026-04-15</td></tr><tr><th>作成</th><td>eAxle 制御開発</td></tr><tr><th>状態</th><td>最新版</td></tr></table><h2>目的</h2><p>故障を検出したとき、安全に走れる範囲（LIMP モード）へ移る。</p><h2>入力</h2><table><tr><th>信号名</th><th>単位</th><th>周期</th><th>出どころ</th></tr><tr><td>InvTemp</td><td>°C</td><td>10 Hz</td><td>インバーター</td></tr><tr><td>IsoRes（絶縁抵抗）</td><td>kΩ</td><td>1 Hz</td><td>電池 ECU</td></tr><tr><td>CellVoltDev（セル電圧のばらつき）</td><td>mV</td><td>1 Hz</td><td>電池 ECU</td></tr><tr><td>CanAlive（通信の生存カウンタ）</td><td>-</td><td>100 Hz</td><td>各 ECU</td></tr></table><h2>処理</h2><p>故障フラグ（FaultFlags、ビットフィールド）を次のとおり立てる。</p><p>bit0 インバーター過熱：InvTemp ≥ 95 °C が 1 秒続いた。</p><p>bit1 絶縁低下：IsoRes &lt; 500 kΩ。bit2 セル電圧異常：CellVoltDev &gt; 80 mV。bit3 通信断：CanAlive が 200 ms 更新されない。</p><p>いずれかのビットが立ったら LIMP モードに移る：トルク上限 40 %、車速上限 60 km/h。</p><p>走行サマリーの fault_flag_count は、FaultFlags が 0 から 0 以外に変わった回数。</p><h2>出力</h2><table><tr><th>信号名</th><th>単位</th><th>周期</th><th>行き先</th></tr><tr><td>FaultFlags</td><td>-</td><td>1 Hz</td><td>計測、車両統合制御</td></tr><tr><td>CtrlMode（ECO/NORMAL/SPORT/LIMP）</td><td>-</td><td>10 Hz</td><td>車両統合制御</td></tr></table><p class='notice'>本書は教材用に作成した架空の文書であり、実在の製品・組織とは関係ありません。</p></body></html>

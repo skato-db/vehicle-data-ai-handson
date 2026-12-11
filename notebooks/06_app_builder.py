@@ -1,0 +1,108 @@
+# Databricks notebook source
+# MAGIC %md
+# MAGIC # 06 Genie App Builder で、走行の振り返りアプリを作る
+# MAGIC
+# MAGIC | 項目 | 内容 |
+# MAGIC |---|---|
+# MAGIC | 目的 | コードを書かずに、言葉で指示して、Gold の表から走行の振り返りアプリ（電費の推移、ランキング、仕込みのある走行の一覧）を作る |
+# MAGIC | 所要時間 | 約25分 |
+# MAGIC | 前提 | 02章の Gold があること（共有スキーマの `gold_daily_energy`・`gold_trip_summary`） |
+# MAGIC | 状態 | Genie App Builder・App Spaces：**Beta**（ワークスペースの管理者が Previews ページで **Governed agentic app-building** を有効にする） |
+# MAGIC
+# MAGIC > このノートブックは手順書です。操作はワークスペースの画面で行います。最後のセルで、使えるかどうかを確かめられます。
+# MAGIC > 使えない環境では、[代わりの手順](#代わりの手順) に進んでください。
+
+# COMMAND ----------
+
+# MAGIC %run ./_config
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## 0. 使えるか確かめる
+# MAGIC App Space（アプリを作る場所。権限と費用の枠）が見えれば、Genie App Builder が使えます。
+
+# COMMAND ----------
+
+from databricks.sdk import WorkspaceClient
+
+w = WorkspaceClient()
+try:
+    spaces = w.api_client.do("GET", "/api/2.0/app-spaces").get("spaces", [])
+    for s in spaces:
+        print(s["name"], s.get("status", {}).get("state"), "scopes:", ", ".join(s.get("user_api_scopes", [])))
+    APP_BUILDER = bool(spaces)
+except Exception as e:  # noqa: BLE001
+    APP_BUILDER = False
+    print("App Space が見えません:", str(e)[:200])
+print("Genie App Builder:", "使える" if APP_BUILDER else "使えない → 代わりの手順へ")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## 1. アプリを作る（画面の操作）
+# MAGIC
+# MAGIC 1. 左のメニューの **Apps** を開き、左のナビゲーションの **Build** タブを押す。
+# MAGIC 2. App Space に **default-app-space** を選ぶ。
+# MAGIC 3. 名前に `ev-x-trip-review-<自分の名前>` と入れる（名前に社名・顧客名を入れない）。
+# MAGIC 4. 下の「最初のプロンプト」を貼って送る。
+# MAGIC 5. プレビューが出たら **Sign in** を押して、別のタブでサインインする（ポップアップを許可）。
+# MAGIC 6. 下の「追加のプロンプト」で1つずつ直していく。
+# MAGIC 7. よければ **Deploy**。
+# MAGIC
+# MAGIC ### 最初のプロンプト（短く始める）
+# MAGIC 次のセルを実行すると、自分の環境の表の名前を入れたプロンプトが表示されます。
+
+# COMMAND ----------
+
+T = f"{CATALOG}.{SHARED}"
+print(f"""試験車の走行を振り返る1ページのアプリを作ってください。
+- データ：{T}.gold_daily_energy（1日×車両の電力量と電費）と {T}.gold_trip_summary（1行＝1走行）
+- 上に、期間の電力量の合計（energy_net_kwh）、平均の電費（efficiency_wh_per_km、Wh/km）、走行数の3つの数字
+- 真ん中に、車両ごとの1日の電費の折れ線（X：trip_date、Y：efficiency_wh_per_km、色：vehicle_id）
+- 下に、電費の悪い順の走行のランキング（上位10、trip_id、scenario、efficiency_wh_per_km、ecu_sw_version）
+- 車両の絞り込み（既定はすべて）
+- 画面の文字は日本語""")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### 追加のプロンプト（1つずつ）
+# MAGIC
+# MAGIC 1. 「仕込みのある走行」タブを追加して。`gold_trip_summary` の `is_torque_limited`・`is_high_slip`・`is_low_regen`・`has_fault` のどれかが true の走行を表にして、理由の列（トルク制限／スリップ／低い回生／故障フラグ）を付けて。
+# MAGIC 2. 登坂（scenario = 'hill_climb'）について、ソフトの版（ecu_sw_version）ごとに、最高モーター温度とトルク制限の回数の平均を棒グラフで比べて。
+# MAGIC 3. 走行の行を押したら、その走行の指標を右側にカードで出して。
+# MAGIC 4. （07章の後で）右下に Genie Agent（ID は 07章で表示）に質問できるチャットを付けて。質問と一緒に、選んでいる走行IDを渡して。
+# MAGIC
+# MAGIC ### うまくいかないとき
+# MAGIC - プレビューが「Connecting to compute」のまま：ブラウザが `*.databricksapps.com` に届いていない（IP アクセスリスト、Private Link）。
+# MAGIC - 表が見えない：アプリは**サインインした人の権限**で表を読みます。自分が `SELECT` を持っているか確かめる。
+# MAGIC - default-app-space では、作ったアプリを自分で共有できません。管理者に共有してもらいます。
+# MAGIC
+# MAGIC ### 地図と時系列について
+# MAGIC 1秒ごとの位置と信号（GPS・モーター温度など）は、MDF4 から作る Gold（05章、後日）で入ります。いまの CSV は走行ごとの要約なので、地図は 05章の後で追加します。
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## 代わりの手順
+# MAGIC Genie App Builder が使えない環境（Beta が有効でない、リージョンが対象外、など）では、次のどちらかを使います。
+# MAGIC
+# MAGIC | 代わり | できること | 準備 |
+# MAGIC |---|---|---|
+# MAGIC | **A. AI/BI ダッシュボード** `EV-X 走行の振り返り` | 電費の推移、シナリオごとの電費、仕込みのある走行の表。Genie で質問もできる | setup.sh がバンドルで作成済み（下のセルでリンクを表示） |
+# MAGIC | **B. AppKit のアプリ（コードで作る）** | App Builder と同じしくみ（AppKit）のアプリを、自分で書いて deploy する | 07章の「AppKit の例」 |
+
+# COMMAND ----------
+
+dash_id = ENV.get("dashboard_id")
+if dash_id:
+    print(f"A. ダッシュボード: {w.config.host}/dashboardsv3/{dash_id}/published")
+else:
+    print("ダッシュボードの ID がありません（setup.sh の job の手順で作られます）")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## 次に見るもの
+# MAGIC - **07章**：Genie Agent を作り（setup.sh で作成済み）、API でアプリやノートブックから呼ぶ
