@@ -14,6 +14,14 @@
 # MAGIC        ─ ai_query（日本語、決まった形の JSON） ─▶ gold_spec_doc_insights（要約・要点・走行ID・要求ID）
 # MAGIC ```
 # MAGIC
+# MAGIC この章で使う機能：
+# MAGIC - **AI Functions**：SQL の関数として LLM（大規模言語モデル）を呼び出せる機能。表の列に対して、まとめて要約・抽出・分類ができます
+# MAGIC - **`ai_parse_document`**：PDF や画像を読み、見出し・本文・表などの要素に分けてテキストにする関数（OCR とレイアウトの解析を含む）
+# MAGIC - **`ai_query`**：好きな LLM のエンドポイントに、指示（プロンプト）と出力の形を渡して答えをもらう関数
+# MAGIC - **`MERGE INTO`**：まだない行は追加し、ある行は更新する SQL。新しい文書・差し替えた文書だけを処理するのに使います
+# MAGIC
+# MAGIC 参考：AI Functions（[AWS](https://docs.databricks.com/aws/ja/large-language-models/ai-functions)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/large-language-models/ai-functions)）、ai_parse_document（[AWS](https://docs.databricks.com/aws/ja/sql/language-manual/functions/ai_parse_document)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/sql/language-manual/functions/ai_parse_document)）、ai_query（[AWS](https://docs.databricks.com/aws/ja/sql/language-manual/functions/ai_query)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/sql/language-manual/functions/ai_query)）、MERGE INTO（[AWS](https://docs.databricks.com/aws/ja/sql/language-manual/delta-merge-into)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/sql/language-manual/delta-merge-into)）
+# MAGIC
 # MAGIC > `ai_summarize` は英語向けの関数なので使いません。日本語の要約は `ai_query` に指示（プロンプト）と出力の形を渡して作ります。
 
 # COMMAND ----------
@@ -24,26 +32,43 @@
 
 from pyspark.sql import functions as F
 
+# 02章と同じく、取り込んだファイルの記録を自分の work ボリュームに置く
 CHECKPOINT = f"{WORK}/_checkpoints/bronze_spec_docs"
 print("仕様書の場所:", DOCS_ROOT, " / LLM:", LLM)
 
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## 画面での操作：仕様書の PDF をボリュームで見る
+# MAGIC
+# MAGIC 1. 左のメニューの **カタログ** → 共有スキーマ（例 `vehicle_handson`）→ **ボリューム** → **spec_docs** を開きます。
+# MAGIC 2. フォルダ（`control_spec`、`test_report`、`defect` など）を開き、PDF の名前を押すと、その場でプレビューできます。
+# MAGIC 3. 右上の **このボリュームにアップロード** で、自分の PDF を置くこともできます（03章のコードは、置いた PDF も次の実行で読みます）。
+# MAGIC
+# MAGIC ![ボリュームの PDF をプレビューする](./images/03_ui_volume_pdf.png)
+# MAGIC
+# MAGIC 参考：ボリュームのファイルを扱う（[AWS](https://docs.databricks.com/aws/ja/volumes/volume-files)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/volumes/volume-files)）
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## 1. Bronze：PDF をファイルのまま取り込む（新しいファイルだけ）
-# MAGIC Auto Loader は CSV だけでなく PDF（`binaryFile`）も増分で取り込めます。版が上がった文書が届くと、その文書だけが処理されます。
+# MAGIC Auto Loader は CSV だけでなく PDF（`binaryFile`＝ファイルの中身をバイト列のまま読む形式）も増分で取り込めます。版が上がった文書が届くと、その文書だけが処理されます。
+# MAGIC
+# MAGIC 参考：バイナリファイルの読み込み（[AWS](https://docs.databricks.com/aws/ja/query/formats/binary)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/query/formats/binary)）
 
 # COMMAND ----------
 
 q = (
-    spark.readStream.format("cloudFiles")
-    .option("cloudFiles.format", "binaryFile")
+    spark.readStream.format("cloudFiles")  # Auto Loader
+    .option("cloudFiles.format", "binaryFile")  # PDF をファイルの中身（バイト列）のまま読む
     .option("cloudFiles.allowOverwrites", True)  # 同じファイル名で差し替えた文書も、もう一度取り込む
-    .option("pathGlobFilter", "*.pdf")
-    .option("recursiveFileLookup", True)
+    .option("pathGlobFilter", "*.pdf")  # PDF だけを対象にする
+    .option("recursiveFileLookup", True)  # 種類ごとのサブフォルダ（control_spec/ など）も読む
     .load(DOCS_ROOT)
     .select(
         "path", "modificationTime", "length", "content",
+        # フォルダ名から文書の種類（control_spec など）、ファイル名から文書番号と版を取る
         F.regexp_extract("path", r"/([a-z_]+)/[^/]+\.pdf$", 1).alias("doc_type"),
         F.regexp_extract("path", r"/([^/]+)\.pdf$", 1).alias("file_stem"),
         F.current_timestamp().alias("_ingested_at"),
@@ -63,6 +88,9 @@ display(spark.sql("SELECT doc_type, count(*) AS files, sum(length) AS bytes FROM
 # MAGIC - 出力は `VARIANT`（バージョン 2.0）。`document.elements` に、見出し・本文・表（HTML）などの要素が順に入ります。
 # MAGIC - ここでは要素の `content` をつなげて、1文書1行のテキストにします。
 # MAGIC - まだ処理していないファイルと更新されたファイルだけを処理します（`LEFT ANTI JOIN` で絞り込み、`MERGE` で反映）。
+# MAGIC - `VARIANT` は、JSON のような形の決まっていないデータをそのまま入れられる型です。`doc:document:elements` のように `:` で中をたどれます。
+# MAGIC
+# MAGIC 参考：VARIANT 型（[AWS](https://docs.databricks.com/aws/ja/sql/language-manual/data-types/variant-type)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/sql/language-manual/data-types/variant-type)）
 
 # COMMAND ----------
 
@@ -75,14 +103,17 @@ COMMENT 'ai_parse_document でテキストにした仕様書・報告書（1行�
 spark.sql("""
 MERGE INTO silver_spec_docs t
 USING (
+  -- 同じファイルが何度か取り込まれていたら、いちばん新しいものだけを使う
   WITH latest AS (
     SELECT * FROM bronze_spec_docs
     QUALIFY row_number() OVER (PARTITION BY path ORDER BY modificationTime DESC) = 1
   ),
+  -- まだテキストにしていない（または差し替えられた）ファイルだけに絞る
   todo AS (
     SELECT l.* FROM latest l LEFT ANTI JOIN silver_spec_docs s
       ON s.path = l.path AND s.modification_time = l.modificationTime
   ),
+  -- PDF を解析する（ここで AI の処理が走る）
   parsed AS (
     SELECT path, file_stem, doc_type, modificationTime,
            ai_parse_document(content, map('version', '2.0')) AS doc
@@ -90,6 +121,7 @@ USING (
   )
   SELECT path, file_stem, doc_type, modificationTime AS modification_time,
     size(cast(doc:document:pages AS ARRAY<VARIANT>)) AS page_count,
+    -- 要素（見出し・本文・表）の content を順につなげて、1文書1行のテキストにする
     concat_ws('\\n\\n', transform(cast(doc:document:elements AS ARRAY<VARIANT>), e -> cast(e:content AS STRING))) AS text,
     cast(doc:error_status AS STRING) AS parse_error,
     current_timestamp() AS parsed_at
@@ -108,6 +140,8 @@ display(spark.sql("SELECT file_stem, doc_type, page_count, length(text) AS chars
 # MAGIC
 # MAGIC `responseFormat` に出力の形（STRUCT）を渡すと、LLM の答えがその形の JSON になります。`failOnError => false` にすると、
 # MAGIC 答えは `result`（JSON の文字列）、失敗時のエラー内容は `errorMessage` に入るので、`from_json` で列にします。
+# MAGIC
+# MAGIC 参考：ai_query の構造化出力（responseFormat）（[AWS](https://docs.databricks.com/aws/ja/sql/language-manual/functions/ai_query)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/sql/language-manual/functions/ai_query)）、基盤モデルのエンドポイント（Foundation Model APIs）（[AWS](https://docs.databricks.com/aws/ja/machine-learning/foundation-model-apis/)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/machine-learning/foundation-model-apis/)）
 
 # COMMAND ----------
 
@@ -130,6 +164,7 @@ INSIGHT_SCHEMA = (
 # DDL 形式の responseFormat は、いちばん外側を1つの項目にする決まりがある
 RESPONSE_FORMAT = f"STRUCT<insight:{INSIGHT_SCHEMA}>"
 
+# プロンプトを SQL の文字列として埋め込めるように、\ と ' をエスケープする
 LIT_PROMPT = "'" + PROMPT.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
 spark.sql("""
@@ -142,16 +177,19 @@ COMMENT '仕様書・報告書の日本語の要約と要点（ai_query）。tri
 spark.sql(f"""
 MERGE INTO gold_spec_doc_insights t
 USING (
+  -- まだ要約していない（またはテキストが作り直された）文書だけに絞る
   WITH todo AS (
     SELECT s.* FROM silver_spec_docs s LEFT ANTI JOIN gold_spec_doc_insights g
       ON g.path = s.path AND g.summarized_at >= s.parsed_at
   ),
+  -- LLM に、プロンプト＋文書のテキスト（長すぎる文書は先頭 30,000 文字）を渡す
   r AS (
     SELECT path, file_stem, doc_type,
       ai_query('{LLM}', concat({LIT_PROMPT}, left(text, 30000)),
                responseFormat => '{RESPONSE_FORMAT}', failOnError => false) AS out
     FROM todo
   )
+  -- 答え（JSON の文字列）を列に分ける。失敗した行はエラーの文を残す
   SELECT path, file_stem, doc_type,
     from_json(out.result, '{INSIGHT_SCHEMA}') AS j, out.errorMessage AS error
   FROM r

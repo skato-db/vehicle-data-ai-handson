@@ -225,7 +225,7 @@ def ensure_s3_location(
         log(f"external location exists: {location_name} -> {loc['url']}")
         return loc["url"]
     last = None
-    for i in range(8):
+    for i in range(20):  # IAM の信頼ポリシーの反映に数分かかることがある
         try:
             d.api(
                 "post",
@@ -241,8 +241,8 @@ def ensure_s3_location(
             return url
         except DbxError as e:  # IAM の反映待ち
             last = e
-            log(f"external location not ready yet ({i + 1}/8), waiting 15s")
-            time.sleep(15)
+            log(f"external location not ready yet ({i + 1}/20), waiting 20s（IAM の反映待ち）")
+            time.sleep(20)
     raise DbxError(f"external location create failed: {last}")
 
 

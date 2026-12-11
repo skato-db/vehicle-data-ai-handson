@@ -18,6 +18,16 @@
 # MAGIC 呼び方：Agent mode  POST /api/2.0/genie/agents/{id}/responses（ファイル・MCP も使う、SSE）
 # MAGIC         Chat mode   POST /api/2.0/genie/spaces/{id}/start-conversation（テーブルだけ、SQL）
 # MAGIC ```
+# MAGIC
+# MAGIC この章で使う機能：
+# MAGIC - **Genie Agent（旧 Genie Space）**：テーブル・文書・指示を登録しておくと、業務の言葉の質問に、SQL を書いて答えてくれる対話型の分析アシスタント
+# MAGIC - **Chat mode**：質問を1本の SQL にして、テーブルから答えるモード（速い・決まった形）
+# MAGIC - **Agent mode**：複数の手順を考えながら、テーブル・ボリュームの文書・外部ツールを組み合わせて調べ、引用つきのレポートで答えるモード
+# MAGIC - **ボリュームのファイルの分析**：ボリュームを付けるだけで、Databricks が PDF などを自動で解析・索引付けし、Agent mode の答えに使えるようにする機能
+# MAGIC - **MCP コネクタ**：GitHub や Slack などの外部サービスを、Genie Agent が必要なときだけ呼び出すための接続（Unity Gateway で権限を管理）
+# MAGIC - **Server-Sent Events（SSE）**：サーバーが答えを少しずつ送ってくる HTTP の形式。長く考える Agent mode の途中経過を受け取れます
+# MAGIC
+# MAGIC 参考：Genie Agents（[AWS](https://docs.databricks.com/aws/ja/genie-agents/)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/genie-agents/)）、ボリュームのファイルの分析（[AWS](https://docs.databricks.com/aws/ja/genie-agents/volumes)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/genie-agents/volumes)）、MCP のツールとソースをつなぐ（[AWS](https://docs.databricks.com/aws/ja/genie-agents/external-tools)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/genie-agents/external-tools)）、Genie Agents の API（[AWS](https://docs.databricks.com/aws/ja/genie-agents/conversation-api)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/genie-agents/conversation-api)）、API で Genie Agent を管理する（[AWS](https://docs.databricks.com/aws/ja/genie-agents/manage-using-api)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/genie-agents/manage-using-api)）
 
 # COMMAND ----------
 
@@ -30,6 +40,7 @@
 # COMMAND ----------
 
 assert GENIE_AGENT_ID, "Genie Agent の ID がありません。setup.sh を実行してください。"
+# Genie Agent の定義（付けてあるテーブル・ボリューム・MCP・指示）を API で読む
 agent = _w.api_client.do("GET", f"/api/2.0/genie/agents/{GENIE_AGENT_ID}")
 res = agent["definition"]["resources"]
 print("名前:", agent["display_name"])
@@ -48,15 +59,49 @@ print("MCP:", [m["mcp_connection"] for m in res.get("mcp_connections", []) or []
 # MAGIC - 「回生の割合が 10% 未満の走行を一覧にして。原因は？」
 # MAGIC
 # MAGIC 答えに、テーブルの数値と、仕様書（文書番号・版・ページ）の引用が出てくるかを見ます。
+# MAGIC
+# MAGIC Genie Agent の画面（ソースにテーブル・ボリューム・MCP が付いている）：
+# MAGIC
+# MAGIC ![Genie Agent のソース](./images/07_genie_agent_sources.png)
+# MAGIC
+# MAGIC Agent mode での答えの例：
+# MAGIC
+# MAGIC ![Genie Agent の Agent mode の答え](./images/07_genie_agent_answer.png)
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### 画面での操作：Genie Agent を自分で作るとき
+# MAGIC
+# MAGIC この章の Genie Agent は setup.sh が API で作りました。画面で同じものを作るときは、次の手順です。
+# MAGIC
+# MAGIC 1. 左のメニューの **Genieエージェント** → 右上の **新規** を押します。
+# MAGIC 2. 「Genieエージェントに何を実行させますか？」が出たら、作りたい内容を書いて送るか（Genie が表を探して下書きを作る）、
+# MAGIC    下の **Connect sources manually** を押して自分で表を選びます。
+# MAGIC
+# MAGIC    ![新規の Genie エージェント](./images/07_ui_new_agent.png)
+# MAGIC
+# MAGIC 3. **データの接続** で `vehicle_handson.gold` などと検索し、`gold_trip_summary`・`gold_daily_energy`・`gold_spec_doc_insights`・`test_ledger` を選んで **手動で作成** を押します。
+# MAGIC
+# MAGIC    ![データの接続で表を選ぶ](./images/07_ui_connect_data.png)
+# MAGIC
+# MAGIC 4. 右上の **設定する** → **リソース** で、**ナレッジを追加**（＋追加）からボリューム `spec_docs` を、**コネクター** の **＋追加** から **GitHub** を付けます。
+# MAGIC    ボリュームは「Synced」になると（Databricks が PDF を解析し終えると）答えに使えます。
+# MAGIC 5. **指示** タブに答え方（例：数値を確かめてから文書番号と版を添える）、**例** タブにサンプルの質問や SQL の例を入れます。
+# MAGIC 6. チャットの入力欄の左下が **エージェント**（Agent mode）になっていることを確かめて質問します。
+# MAGIC
+# MAGIC 参考：Genie Agent を作る（[AWS](https://docs.databricks.com/aws/ja/genie-agents/set-up)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/genie-agents/set-up)）
 
 # COMMAND ----------
 
 # MAGIC %md
 # MAGIC ## 2. API で呼ぶ（Agent mode）
-# MAGIC 答えは Server-Sent Events で少しずつ返ります。途中で Genie が実行した SQL も見えます。
+# MAGIC 答えは Server-Sent Events（SSE）で少しずつ返ります。途中で Genie が実行した SQL も見えます。
+# MAGIC 呼び出しの中身は `_genie_client` ノートブックの `ask_agent` 関数にあります。
 
 # COMMAND ----------
 
+# 新しい会話を始めて質問する（conversation_id を渡さない）
 r = ask_agent(GENIE_AGENT_ID, "走行 EVX02-20261116-02 でトルクが制限された理由は？データの数値と、関係する仕様書・不具合報告の文書番号を挙げて説明して。")
 print("状態:", r["status"], " 会話:", r["conversation_id"])
 print(r["answer"])
@@ -68,6 +113,7 @@ print(r["answer"])
 
 # COMMAND ----------
 
+# 同じ会話の続き：前の答えの conversation_id を渡すと、文脈を覚えたまま答える
 r2 = ask_agent(GENIE_AGENT_ID, "その対策のあと、同じ車両の登坂ではどうなった？", conversation_id=r["conversation_id"])
 print(r2["answer"])
 
@@ -79,6 +125,7 @@ print(r2["answer"])
 
 # COMMAND ----------
 
+# Chat mode：Databricks SDK の genie API。答えの SQL と文章が返る
 c = ask_chat(GENIE_AGENT_ID, "車両ごとの平均の電費（Wh/km）を教えて")
 print("SQL:\n", c["sql"])
 print("答え:", c["text"])
@@ -95,6 +142,7 @@ print("答え:", c["text"])
 
 # COMMAND ----------
 
+# GitHub について聞くと、Agent mode が MCP の GitHub ツールを呼ぶ（[MCP] の行に出る）
 m = ask_agent(GENIE_AGENT_ID, "GitHub の danielhrisca/asammdf リポジトリの最新のリリースの版と日付、主な変更点を3行で教えて。")
 print("状態:", m["status"])
 print(m["answer"])
@@ -114,6 +162,8 @@ print(m2["answer"])
 
 # MAGIC %md
 # MAGIC ## 5. 外から呼ぶとき（curl）
+# MAGIC
+# MAGIC 参考：OAuth でのユーザーの認証（U2M）（[AWS](https://docs.databricks.com/aws/ja/dev-tools/auth/oauth-u2m)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/dev-tools/auth/oauth-u2m)）、サービスプリンシパルの認証（M2M）（[AWS](https://docs.databricks.com/aws/ja/dev-tools/auth/oauth-m2m)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/dev-tools/auth/oauth-m2m)）
 # MAGIC ノートブックの外（自分の PC、別のシステム）からは、OAuth（ユーザー：U2M、サービス：M2M）のトークンで呼びます。
 # MAGIC
 # MAGIC ```bash
@@ -138,6 +188,9 @@ print(m2["answer"])
 # MAGIC > 右下に Genie Agent（ID: `<下に表示>`）に質問できるチャットを付けて。質問と一緒に、選んでいる走行IDを渡して。
 # MAGIC
 # MAGIC - 2026-12-12 に auto-demo で、App Builder のアプリからこの Genie Agent に質問し、答え（走行ID、回数、報告書にもとづく理由、SQL）が返ることを確かめました。
+# MAGIC
+# MAGIC ![App Builder のアプリから Genie Agent に質問](./images/06_app_builder_chat.png)
+# MAGIC
 # MAGIC - この経路は Chat mode です（AppKit の `genie()` プラグイン）。テーブル（`gold_spec_doc_insights` の要約を含む）への質問はこれで足ります。
 # MAGIC - 仕様書（ボリューム）や MCP も使う Agent mode が要るときは、次の B のように、サーバー側で `/responses` を呼ぶエンドポイントを足します。
 
@@ -149,6 +202,9 @@ print("Genie Agent の ID:", GENIE_AGENT_ID)
 
 # MAGIC %md
 # MAGIC ### B. AppKit の例（コードで書く）
+# MAGIC **AppKit**：Databricks Apps を TypeScript と React で作るためのフレームワーク。Genie・SQL・Lakebase などにつなぐ部品（プラグイン）がそろっています。
+# MAGIC
+# MAGIC 参考：Databricks Apps の Genie（[AWS](https://docs.databricks.com/aws/ja/dev-tools/databricks-apps/genie)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/dev-tools/databricks-apps/genie)）、Databricks Apps（[AWS](https://docs.databricks.com/aws/ja/dev-tools/databricks-apps/)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/dev-tools/databricks-apps/)）
 # MAGIC App Builder が使えない環境や、Agent mode を使いたいときの例です。`databricks apps init --features genie` で雛形を作り、次を足します。
 # MAGIC
 # MAGIC `databricks.yml`（アプリのリソースに Genie Agent を付ける）

@@ -14,6 +14,7 @@ import json
 import os
 import pathlib
 import secrets
+import shutil
 import string
 import subprocess
 import sys
@@ -78,6 +79,9 @@ def parse_args(argv=None):
     p.add_argument("--zerobus-client-id", default="", help="Zerobus で使う既存の SP のアプリケーションID")
     p.add_argument(
         "--skip", default="", help="飛ばす手順（カンマ区切り）: lakebase,zerobus,genie,job,notebooks,mcp"
+    )
+    p.add_argument(
+        "--env-version", default="4", help="受講者のノートブックのサーバーレスの環境のバージョン（4 以上）"
     )
     p.add_argument("--refresh-notebooks", action="store_true", help="受講者のノートブックを上書きする")
     p.add_argument("--dry-run", action="store_true")
@@ -597,8 +601,39 @@ class Setup:
             # --refresh-notebooks：古いノートブック（名前を変えたもの）が残らないよう、消してから入れる
             if exists:
                 self.d.cli("workspace", "delete", dst, "--recursive", parse=False)
+            for cache in (ROOT / "notebooks").rglob("__pycache__"):  # 手元の Python のキャッシュは送らない
+                shutil.rmtree(cache)
             self.d.cli("workspace", "import-dir", str(ROOT / "notebooks"), dst, "--overwrite", parse=False)
-            log(f"notebooks imported: {dst}")
+            self.import_ipynb(dst)
+            log(f"notebooks imported: {dst}（環境バージョン {self.a.env_version}）")
+
+    def import_ipynb(self, dst: str) -> None:
+        """ノートブックを .ipynb にして上書きする。サーバーレスの環境のバージョンを決めておくため。"""
+        import tempfile
+
+        import nb_convert
+
+        for py in sorted((ROOT / "notebooks").rglob("*.py")):
+            rel = py.relative_to(ROOT / "notebooks").with_suffix("")
+            with tempfile.NamedTemporaryFile("w", suffix=".ipynb", delete=False, encoding="utf-8") as f:
+                f.write(nb_convert.convert_file(py, self.a.env_version))
+                tmp = f.name
+            try:
+                self.d.cli(
+                    "workspace",
+                    "import",
+                    f"{dst}/{rel.as_posix()}",
+                    "--file",
+                    tmp,
+                    "--format",
+                    "JUPYTER",
+                    "--language",
+                    "PYTHON",
+                    "--overwrite",
+                    parse=False,
+                )
+            finally:
+                os.unlink(tmp)
 
     def write_env_only(self):
         (ROOT / "notebooks/handson_env.json").write_text(json.dumps(self.env, ensure_ascii=False, indent=2))

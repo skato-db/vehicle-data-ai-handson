@@ -9,6 +9,14 @@
 # MAGIC | 前提 | 02章の Gold があること（共有スキーマの `gold_daily_energy`・`gold_trip_summary`） |
 # MAGIC | 状態 | Genie App Builder・App Spaces：**Beta**（ワークスペースの管理者が Previews ページで **Governed agentic app-building** を有効にする） |
 # MAGIC
+# MAGIC この章で使う機能：
+# MAGIC - **Databricks Apps**：Databricks の中で動く Web アプリ。データの権限は Unity Catalog で管理され、サインインした人の権限で表を読めます
+# MAGIC - **Genie App Builder**：作りたいアプリを日本語などの言葉で説明すると、AI がアプリ（画面とデータの読み出し）を作り、プレビューで動かしながら直せる機能
+# MAGIC - **App Space**：アプリを作る場所の単位。誰が作れるか、アプリがどのデータ・操作を使えるかを、管理者がまとめて決めます
+# MAGIC - **AI/BI ダッシュボード**：SQL の結果をグラフや表にして共有できる、Databricks のダッシュボード
+# MAGIC
+# MAGIC 参考：Databricks Apps（[AWS](https://docs.databricks.com/aws/ja/dev-tools/databricks-apps/)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/dev-tools/databricks-apps/)）、Genie App Builder（[AWS](https://docs.databricks.com/aws/ja/dev-tools/databricks-apps/genie-app-builder)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/dev-tools/databricks-apps/genie-app-builder)）、App Spaces（[AWS](https://docs.databricks.com/aws/ja/dev-tools/databricks-apps/app-spaces)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/dev-tools/databricks-apps/app-spaces)）、AI/BI ダッシュボード（[AWS](https://docs.databricks.com/aws/ja/dashboards/)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/dashboards/)）
+# MAGIC
 # MAGIC > このノートブックは手順書です。操作はワークスペースの画面で行います。「0. 使えるか確かめる」のセルで、使えるかどうかを確かめられます。
 # MAGIC > 使えない環境では、[代わりの手順](#代わりの手順) に進んでください。
 
@@ -28,6 +36,7 @@ from databricks.sdk import WorkspaceClient
 
 w = WorkspaceClient()
 try:
+    # 自分が見える App Space の一覧を取る（Beta が無効なワークスペースではエラーか空になる）
     spaces = w.api_client.do("GET", "/api/2.0/app-spaces").get("spaces", [])
     for s in spaces:
         print(s["name"], s.get("status", {}).get("state"), "scopes:", ", ".join(s.get("user_api_scopes", [])))
@@ -50,6 +59,18 @@ print("Genie App Builder:", "使える" if APP_BUILDER else "使えない → �
 # MAGIC 6. 下の「追加のプロンプト」で1つずつ直していきます。
 # MAGIC 7. 問題なければ右上の **デプロイ**（Publish）を押します。
 # MAGIC
+# MAGIC 「ビルド」の画面（作りたいアプリを説明する）：
+# MAGIC
+# MAGIC ![Genie App Builder のビルドの画面](./images/06_app_builder_build.png)
+# MAGIC
+# MAGIC できあがったアプリのプレビュー（左がチャットでの指示、右がプレビュー）：
+# MAGIC
+# MAGIC ![Genie App Builder のプレビュー](./images/06_app_builder_preview.png)
+# MAGIC
+# MAGIC プレビューの右下のチャットで Genie Agent に質問した例（答えに走行ID・回数・報告書にもとづく理由が出る）：
+# MAGIC
+# MAGIC ![App Builder のアプリから Genie Agent に質問](./images/06_app_builder_chat.png)
+# MAGIC
 # MAGIC > 2026-12-12 に auto-demo で確かめた結果：下のプロンプト1回で、数字（電力量の合計 313.6 kWh、平均の電費 176.5 Wh/km、109 走行）、
 # MAGIC > 車両ごとの電費の折れ線、電費の悪い走行の上位10件、Genie Agent に質問できるチャットが、約7分でできました。
 # MAGIC > チャットで「トルク制限がいちばん多かった走行はどれ？理由も教えて」と聞くと、EVX03-20261126-02（9回）と、報告書 EVX-TR-2026-1201 にもとづく理由が返りました。
@@ -59,6 +80,7 @@ print("Genie App Builder:", "使える" if APP_BUILDER else "使えない → �
 
 # COMMAND ----------
 
+# 自分の環境のカタログ・スキーマ名と Genie Agent の ID を入れたプロンプトを作る
 T = f"{CATALOG}.{SHARED}"
 print(f"""試験車の走行を振り返る1ページのアプリを作ってください。
 - データ：{T}.gold_daily_energy（1日×車両の電力量と電費）と {T}.gold_trip_summary（1行＝1走行）
@@ -96,16 +118,24 @@ print(f"""試験車の走行を振り返る1ページのアプリを作ってく
 # MAGIC
 # MAGIC | 代わり | できること | 準備 |
 # MAGIC |---|---|---|
-# MAGIC | **A. AI/BI ダッシュボード** `EV-X 走行の振り返り` | 電費の推移、シナリオごとの電費、仕込みのある走行の表。Genie で質問もできる | setup.sh がバンドルで作成済み（下のセルでリンクを表示） |
+# MAGIC | **A. AI/BI ダッシュボード**（SQL の結果をグラフにして共有する画面） `EV-X 走行の振り返り` | 電費の推移、シナリオごとの電費、仕込みのある走行の表。Genie で質問もできる | setup.sh がバンドルで作成済み（下のセルでリンクを表示） |
 # MAGIC | **B. AppKit のアプリ（コードで作る）** | App Builder と同じしくみ（AppKit）のアプリを、自分で書いてデプロイする | 07章の「AppKit の例」 |
 
 # COMMAND ----------
 
+# setup.sh がバンドルで作ったダッシュボードの ID（handson_env.json に記録してある）
 dash_id = ENV.get("dashboard_id")
 if dash_id:
     print(f"A. ダッシュボード: {w.config.host}/dashboardsv3/{dash_id}/published")
 else:
     print("ダッシュボードの ID がありません（setup.sh の job の手順で作られます）")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC 代わりのダッシュボードの画面：
+# MAGIC
+# MAGIC ![AI/BI ダッシュボード EV-X 走行の振り返り](./images/06_dashboard.png)
 
 # COMMAND ----------
 

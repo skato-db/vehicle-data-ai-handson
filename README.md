@@ -51,6 +51,7 @@ scripts/setup.sh --profile <p> --catalog <c> --storage volume
 | `--storage` | `volume` | `s3`：S3＋外部ロケーション／`volume`：UC ボリュームで代える |
 | `--learner-group` | `account users` | UC と Genie Agent を共有するグループ |
 | `--grant-catalog` | なし | 既存のカタログにも `USE CATALOG` を付ける（既定は、setup が作ったカタログだけ） |
+| `--env-version` | `4` | 受講者のノートブックのサーバーレスの環境のバージョン（.ipynb にして取り込み、版を決めておく。1 のままだと VARIANT や UC シークレットが使えない） |
 | `--skip` | なし | 指定した処理（`lakebase,zerobus,genie,job,notebooks,mcp` から選択）を飛ばす |
 
 setup.sh は何度流しても同じ状態になる（「探して、なければ作る、あれば更新」）。作るもの：
@@ -65,6 +66,10 @@ setup.sh は何度流しても同じ状態になる（「探して、なけれ�
 - 受講者のホームに、ノートブックのコピー `/Users/<user>/vehicle-data-ai-handson`
 
 記録は `.setup-report.json`（コミットしない）。
+
+注意：
+- `--storage s3` には、メタストアの CREATE STORAGE CREDENTIAL・CREATE EXTERNAL LOCATION・CREATE CATALOG が要る（FEVM のワークスペースなら、FEVM の「metastore permission」の `external_data_source` で一時的に付けられる）。IAM ロールの信頼ポリシーの反映に数分かかることがあり、setup.sh は最大約7分待つ。
+- 外部ロケーションでファイルイベントを有効にしていないと、ジョブの画面にトリガーの注意が出る。ファイルの数が少ないうちは、フォルダの一覧を見る方法で問題なく動く。
 
 ## 受講者
 

@@ -58,7 +58,7 @@
             "name": "daily_eff",
             "queries": [
               {
-                "name": "q",
+                "name": "main_query",
                 "query": {
                   "datasetName": "ds_daily",
                   "fields": [
@@ -123,7 +123,7 @@
             "name": "scenario_eff",
             "queries": [
               {
-                "name": "q",
+                "name": "main_query",
                 "query": {
                   "datasetName": "ds_trips",
                   "fields": [
@@ -191,7 +191,7 @@
             "name": "flags",
             "queries": [
               {
-                "name": "q",
+                "name": "main_query",
                 "query": {
                   "datasetName": "ds_flags",
                   "fields": [

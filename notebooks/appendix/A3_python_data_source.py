@@ -15,6 +15,10 @@
 # MAGIC ```
 # MAGIC
 # MAGIC 実際の API なら、`read()` の中で `requests` を呼びます。パーティションを分けると、Spark が並列に読みます。
+# MAGIC
+# MAGIC **Python Data Source**：`DataSource`（名前と列の形）と `DataSourceReader`（読み方）の2つのクラスを書くと、独自の API や機器を `spark.read.format("名前")` で読めるようになる仕組みです。
+# MAGIC
+# MAGIC 参考：Python Data Source（[AWS](https://docs.databricks.com/aws/ja/pyspark/datasources)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/pyspark/datasources)）
 
 # COMMAND ----------
 
@@ -26,6 +30,7 @@ from pyspark.sql.datasource import DataSource, DataSourceReader, InputPartition
 
 
 class BenchPartition(InputPartition):
+    """1つのパーティション＝1台の試験機。Spark はパーティションごとに並列に read() を呼ぶ。"""
     def __init__(self, bench_id):
         self.bench_id = bench_id
 
@@ -36,9 +41,11 @@ class BenchReader(DataSourceReader):
         self.points = int(options.get("points", "50"))
 
     def partitions(self):
+        # 試験機の数だけパーティションを作る
         return [BenchPartition(b) for b in self.benches]  # 台ごとに並列に読む
 
     def read(self, partition):
+        # 本物なら、ここで試験機の API（requests など）を呼んで測定値を取る。ここでは計算で作る
         import math
         import random
         from datetime import datetime, timedelta
@@ -66,7 +73,7 @@ class BenchDataSource(DataSource):
         return BenchReader(self.options)
 
 
-spark.dataSource.register(BenchDataSource)
+spark.dataSource.register(BenchDataSource)  # 登録すると spark.read.format("bench") で使える
 
 # COMMAND ----------
 
@@ -82,6 +89,7 @@ display(df.groupBy("bench_id").agg({"efficiency": "max", "torque_nm": "max"}))
 
 # COMMAND ----------
 
+# 読んだ結果を自分のスキーマの Delta の表に保存する
 df.write.mode("overwrite").saveAsTable(f"{CATALOG}.{MY_SCHEMA}.bench_efficiency")
 display(spark.table("bench_efficiency").orderBy("bench_id", "motor_rpm").limit(10))
 

@@ -7,6 +7,11 @@
 # MAGIC | 目的 | 仕様書を自分で分割して索引を作り、検索して答える RAG エージェントを作る流れを知り、別の教材に進む |
 # MAGIC | 所要時間 | 約5分（案内のみ）。教材の全体は約2時間20分 |
 # MAGIC
+# MAGIC **RAG（検索拡張生成）**：質問に近い文書の一部を検索して LLM に渡し、その内容にもとづいて答えさせる作り方です。
+# MAGIC **Vector Search**：文章を数値のベクトルにして、意味の近い文書を速く探せる Databricks の検索の仕組みです。
+# MAGIC
+# MAGIC 参考：Vector Search（[AWS](https://docs.databricks.com/aws/ja/generative-ai/vector-search)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/generative-ai/vector-search)）、AI エージェント（Agent Bricks）（[AWS](https://docs.databricks.com/aws/ja/generative-ai/agent-bricks/)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/generative-ai/agent-bricks/)）
+# MAGIC
 # MAGIC ## 07章の Genie Agent との違い
 # MAGIC
 # MAGIC | | Genie Agent（07章） | 自分で作る RAG エージェント（08章） |

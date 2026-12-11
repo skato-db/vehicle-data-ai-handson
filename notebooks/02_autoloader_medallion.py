@@ -11,6 +11,13 @@
 # MAGIC いまの運用（例）：BEV の走行 CSV を S3 に上げ、Lambda で集計して HTML のダッシュボードで1日単位の電力量を見る。
 # MAGIC ここでは同じことを、Lambda もローカル PC もなしに、Databricks の中だけで行います。
 # MAGIC
+# MAGIC この章で使う機能：
+# MAGIC - **Auto Loader**：クラウドストレージ（S3 など）のフォルダに届いた**新しいファイルだけ**を見つけて取り込む仕組み。どこまで取り込んだかを覚えておくので、同じファイルを二度読みません
+# MAGIC - **メダリオンアーキテクチャ**：データを Bronze（届いたまま）→ Silver（型をそろえ、重複を除いたもの）→ Gold（分析に使う指標）の3段に分けて作る考え方
+# MAGIC - **`read_files`**：ファイルを SQL の1文で表として読む関数
+# MAGIC
+# MAGIC 参考：Auto Loader（[AWS](https://docs.databricks.com/aws/ja/ingestion/cloud-object-storage/auto-loader/)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/ingestion/cloud-object-storage/auto-loader/)）、メダリオンアーキテクチャ（[AWS](https://docs.databricks.com/aws/ja/lakehouse/medallion)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/lakehouse/medallion)）、read_files（[AWS](https://docs.databricks.com/aws/ja/sql/language-manual/functions/read_files)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/sql/language-manual/functions/read_files)）
+# MAGIC
 # MAGIC ```
 # MAGIC S3（またはボリューム）  ── Auto Loader ──▶ bronze_trip_summary（届いたままの行＋ファイル名・取り込み時刻）
 # MAGIC                                            ▶ silver_trip_summary（型をそろえ、走行IDで重複を除く）
@@ -26,7 +33,9 @@
 
 from pyspark.sql import functions as F
 
+# チェックポイント：Auto Loader が「どのファイルまで取り込んだか」を記録する場所（自分の work ボリューム）
 CHECKPOINT = f"{WORK}/_checkpoints/bronze_trip_summary"
+# スキーマの保存先：最初に読んだ CSV の列の形を覚えておく場所
 SCHEMA_LOC = f"{WORK}/_schemas/bronze_trip_summary"
 print("取り込み元:", SOURCE_PATH)
 print("チェックポイント:", CHECKPOINT)
@@ -39,6 +48,8 @@ print("チェックポイント:", CHECKPOINT)
 # MAGIC - `cloudFiles` が Auto Loader です。どのファイルを取り込んだかを**チェックポイント**に覚えるので、次に動かすと新しいファイルだけを読みます。
 # MAGIC - `trigger(availableNow=True)` は「今あるものを全部取り込んだら止まる」動かし方です。毎日のバッチにも、ジョブ（04章）にも使えます。
 # MAGIC - 列の型はいったん文字列で受け、Silver でそろえます（届くデータの形が変わっても Bronze は壊れない）。
+# MAGIC
+# MAGIC 参考：Auto Loader のオプション（[AWS](https://docs.databricks.com/aws/ja/ingestion/cloud-object-storage/auto-loader/options)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/ingestion/cloud-object-storage/auto-loader/options)）、チェックポイントと増分の取り込み（[AWS](https://docs.databricks.com/aws/ja/ingestion/cloud-object-storage/auto-loader/)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/ingestion/cloud-object-storage/auto-loader/)）
 
 # COMMAND ----------
 
@@ -46,26 +57,28 @@ BRONZE = f"{CATALOG}.{MY_SCHEMA}.bronze_trip_summary"
 
 
 def ingest_bronze():
+    """取り込み元の新しい CSV だけを Bronze に追加し、追加した行数を返す。"""
     before = spark.table(BRONZE).count() if spark.catalog.tableExists(BRONZE) else 0
     q = (
-        spark.readStream.format("cloudFiles")
-        .option("cloudFiles.format", "csv")
-        .option("header", True)
-        .option("cloudFiles.schemaLocation", SCHEMA_LOC)
-        .option("cloudFiles.inferColumnTypes", False)
-        .option("pathGlobFilter", "trip_summary_*.csv")
+        spark.readStream.format("cloudFiles")  # cloudFiles＝Auto Loader
+        .option("cloudFiles.format", "csv")  # 読むファイルの形式
+        .option("header", True)  # 1行目は列名
+        .option("cloudFiles.schemaLocation", SCHEMA_LOC)  # 列の形を覚えておく場所
+        .option("cloudFiles.inferColumnTypes", False)  # 型は推定せず、すべて文字列で受ける
+        .option("pathGlobFilter", "trip_summary_*.csv")  # 走行サマリーのファイルだけを対象にする
         .load(SOURCE_PATH)
         .select(
             "*",
+            # どのファイルから来た行かを残す（後で重複を除く・調べるときに使う）
             F.col("_metadata.file_name").alias("_file_name"),
             F.col("_metadata.file_modification_time").alias("_file_mtime"),
             F.current_timestamp().alias("_ingested_at"),
         )
-        .writeStream.option("checkpointLocation", CHECKPOINT)
-        .trigger(availableNow=True)
-        .toTable(BRONZE)
+        .writeStream.option("checkpointLocation", CHECKPOINT)  # 取り込んだファイルの記録
+        .trigger(availableNow=True)  # 今あるファイルを全部取り込んだら止まる
+        .toTable(BRONZE)  # Bronze の表に追記する
     )
-    q.awaitTermination()
+    q.awaitTermination()  # 取り込みが終わるまで待つ
     return spark.table(BRONZE).count() - before
 
 
@@ -78,10 +91,14 @@ display(spark.sql("SELECT _file_name, count(*) AS rows, max(_ingested_at) AS ing
 # MAGIC %md
 # MAGIC ## 2. Silver：型をそろえ、走行IDで重複を除く
 # MAGIC 同じ日のファイルが置き直されても、走行ID（`trip_id`）ごとに一番新しく取り込んだ行だけを残します。
+# MAGIC `QUALIFY` は、ウィンドウ関数（ここでは `row_number`）の結果で行を絞る SQL の書き方です。
+# MAGIC
+# MAGIC 参考：QUALIFY 句（[AWS](https://docs.databricks.com/aws/ja/sql/language-manual/sql-ref-syntax-qry-select-qualify)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/sql/language-manual/sql-ref-syntax-qry-select-qualify)）、CREATE TABLE AS SELECT（[AWS](https://docs.databricks.com/aws/ja/sql/language-manual/sql-ref-syntax-ddl-create-table-using)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/sql/language-manual/sql-ref-syntax-ddl-create-table-using)）
 
 # COMMAND ----------
 
 def build_silver():
+    """Bronze（文字列）を型付きの Silver にし、trip_id ごとに最新の1行だけを残す。"""
     spark.sql("""
 CREATE OR REPLACE TABLE silver_trip_summary
 COMMENT '走行サマリー（1行＝1走行）。型をそろえ、trip_id で重複を除いたもの。列の定義は docs/data-contract.md を参照'
@@ -124,11 +141,14 @@ display(spark.sql("SELECT count(*) AS trips, min(trip_date) AS first_day, max(tr
 
 # MAGIC %md
 # MAGIC ## 3. 試験台帳（CSV、1ファイル）を読む
-# MAGIC 台帳は小さく、更新も少ないので、`read_files` でそのまま表にします。
+# MAGIC 台帳は小さく、更新も少ないので、`read_files`（ファイルを SQL で表として読む関数）でそのまま表にします。
+# MAGIC
+# MAGIC 参考：read_files（[AWS](https://docs.databricks.com/aws/ja/sql/language-manual/functions/read_files)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/sql/language-manual/functions/read_files)）
 
 # COMMAND ----------
 
 def build_ledger():
+    """試験台帳の CSV（1ファイル）を read_files で読み、そのまま表にする。"""
     spark.sql(f"""
 CREATE OR REPLACE TABLE test_ledger
 COMMENT '試験台帳（1行＝1試験）。試験ID、試験日、車両、評価シナリオ、評価項目、ECU のソフトの版'
@@ -157,6 +177,8 @@ display(spark.table("test_ledger").limit(5))
 # COMMAND ----------
 
 def build_gold():
+    """走行ごとの Gold（台帳と結合＋フラグ）と、1日×車両の Gold（電力量と電費）を作る。"""
+    # 1) 走行ごとの指標：台帳の評価項目を付け、仕込みを見つけるフラグを計算する
     spark.sql("""
 CREATE OR REPLACE TABLE gold_trip_summary
 COMMENT '1行＝1走行の指標。台帳（評価項目）と結合し、仕込みを見つけるためのフラグを付けたもの'
@@ -168,6 +190,7 @@ SELECT s.*, l.evaluation_item,
   s.fault_flag_count > 0                                            AS has_fault
 FROM silver_trip_summary s LEFT JOIN test_ledger l USING (test_id)
 """)
+    # 2) 1日×車両の集計：電費は「正味の電力量（kWh）×1000 ÷ 距離（km）」で Wh/km にする
     spark.sql("""
 CREATE OR REPLACE TABLE gold_daily_energy
 COMMENT '1日×1車両の電力量（kWh）と電費（Wh/km）。電費＝正味の電力量÷距離'
@@ -194,8 +217,22 @@ display(spark.sql("SELECT * FROM gold_daily_energy ORDER BY trip_date, vehicle_i
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ### 画面での操作：作った表をカタログで確かめる
+# MAGIC
+# MAGIC 1. 左のメニューの **カタログ** を押します。
+# MAGIC 2. 上の検索欄に `vehicle_handson` と入れると、共有スキーマと自分のスキーマだけが表示されます。
+# MAGIC 3. 自分のスキーマ → **テーブル** → **gold_daily_energy** を押します。
+# MAGIC 4. **サンプルデータ** タブで中身を、**依存関係** タブで「どの表から作られたか」（Bronze → Silver → Gold のつながり）を見られます。
+# MAGIC
+# MAGIC ![カタログエクスプローラーで Gold の表を見る](./images/02_ui_catalog_table.png)
+# MAGIC
+# MAGIC 参考：カタログエクスプローラー（[AWS](https://docs.databricks.com/aws/ja/catalog-explorer/)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/catalog-explorer/)）、データの系列（リネージ）（[AWS](https://docs.databricks.com/aws/ja/data-governance/unity-catalog/data-lineage)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/data-governance/unity-catalog/data-lineage)）
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## 5. 1日の電力量と電費を見る
-# MAGIC 表示されたら、表の上の「+」→「可視化」で、`trip_date` を X 軸、`efficiency_wh_per_km` を Y 軸、`vehicle_id` をグループにした折れ線グラフを作ってみましょう。
+# MAGIC 表示されたら、表の上の「+」→「可視化」（ノートブックの結果をその場でグラフにする機能）で、`trip_date` を X 軸、`efficiency_wh_per_km` を Y 軸、`vehicle_id` をグループにした折れ線グラフを作ってみましょう。
 
 # COMMAND ----------
 
@@ -217,13 +254,14 @@ FROM gold_daily_energy ORDER BY trip_date, vehicle_id"""))
 
 if not IS_SHARED_RUN:
     next_file = "trip_summary_20261202.csv"
+    # 元データの「翌日分」を、自分の取り込み元フォルダへコピーする（＝S3 に新しいファイルが届いたのと同じ）
     dbutils.fs.cp(f"{RAW}/trip_summary_future/{next_file}", f"{SOURCE_PATH}/{next_file}")
     print("置いた:", f"{SOURCE_PATH}/{next_file}")
 
 # COMMAND ----------
 
 if not IS_SHARED_RUN:
-    n = ingest_bronze()
+    n = ingest_bronze()  # 同じ関数をもう一度呼ぶだけ。チェックポイントのおかげで新しいファイルだけが読まれる
     print(f"今回取り込んだ行数: {n}（新しいファイルの分だけ）")
     display(spark.sql("SELECT _file_name, count(*) AS rows FROM bronze_trip_summary GROUP BY ALL ORDER BY _file_name DESC LIMIT 3"))
 
@@ -241,6 +279,7 @@ if not IS_SHARED_RUN:
 
 # COMMAND ----------
 
+# MAGIC %md
 # MAGIC ## 7. 仕込みを探す（答え合わせは 03・07章で仕様書と合わせて行います）
 
 # COMMAND ----------
@@ -256,6 +295,10 @@ ORDER BY trip_id"""))
 
 # MAGIC %md
 # MAGIC ## 参考：同じことを Lakeflow Spark Declarative Pipelines（SDP）で書くと
+# MAGIC
+# MAGIC **Lakeflow Spark Declarative Pipelines（SDP、旧 Delta Live Tables）**：「どの表を、どの表から、どう作るか」を宣言して書くと、実行の順番・増分の更新・失敗時の再実行を Databricks が受け持つ仕組みです。
+# MAGIC
+# MAGIC 参考：Lakeflow Spark Declarative Pipelines（[AWS](https://docs.databricks.com/aws/ja/ldp/)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/ldp/)）
 # MAGIC
 # MAGIC ```sql
 # MAGIC CREATE OR REFRESH STREAMING TABLE bronze_trip_summary

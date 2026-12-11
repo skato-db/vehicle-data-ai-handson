@@ -6,7 +6,7 @@
 # MAGIC |---|---|
 # MAGIC | 目的 | 自分の作業場所（スキーマ）を用意し、題材のデータ（走行サマリーの CSV、試験台帳、仕様書・報告書の PDF）を眺める |
 # MAGIC | 所要時間 | 約10分 |
-# MAGIC | 使うもの | サーバーレスのノートブック |
+# MAGIC | 使うもの | サーバーレスのノートブック（クラスタを用意しなくても、Databricks が計算資源を自動で割り当てて動かすノートブック） |
 # MAGIC
 # MAGIC ## 題材
 # MAGIC 架空の試験車 **EV-X**（車両ID `EVX01`〜`EVX03`）がテストコースで評価走行をしています。
@@ -20,6 +20,30 @@
 # MAGIC  04章 02と03をジョブでつなぎ、ファイルが届いたら自動で流す
 # MAGIC  06章 Genie App Builder で振り返りアプリ   07章 Genie Agent を API で呼ぶ
 # MAGIC ```
+# MAGIC
+# MAGIC この教材で出てくる言葉：
+# MAGIC - **Unity Catalog**：表・ファイル・AI モデルなどを、`カタログ.スキーマ.名前` の3階層で管理し、権限をまとめてかける仕組み
+# MAGIC - **スキーマ**：表やボリュームを入れておくフォルダのようなもの。受講者ごとに自分のスキーマを使います
+# MAGIC - **ボリューム**：Unity Catalog で管理するファイル置き場（CSV・PDF などをそのまま置ける）。パスは `/Volumes/カタログ/スキーマ/ボリューム/...`
+# MAGIC
+# MAGIC 参考：Unity Catalog（[AWS](https://docs.databricks.com/aws/ja/data-governance/unity-catalog/)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/data-governance/unity-catalog/)）、ボリューム（[AWS](https://docs.databricks.com/aws/ja/volumes/)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/volumes/)）、サーバーレスのコンピュート（[AWS](https://docs.databricks.com/aws/ja/compute/serverless/)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/compute/serverless/)）
+# MAGIC
+# MAGIC ## 画面での操作：ノートブックを開いて動かす
+# MAGIC
+# MAGIC 1. 左のメニューの **ワークスペース** を押し、**Users** → 自分のメールアドレス → **vehicle-data-ai-handson** を開きます。
+# MAGIC 2. **00_setup** を開きます（このノートブック）。
+# MAGIC 3. 右上のコンピュートのボタン（**Serverless**）を押し、**Serverless** が選ばれていることを確かめます。
+# MAGIC    「環境バージョン」が **4 以上** であることも見ます（setup.sh が 4 にして配っています）。
+# MAGIC 4. 上から1つずつ実行するなら、セルを選んで **Shift + Enter**。まとめて実行するなら上の **すべてを実行** を押します。
+# MAGIC
+# MAGIC ![コンピュートの選択（Serverless と環境バージョン）](./images/00_ui_compute.png)
+# MAGIC
+# MAGIC 「環境バージョン 1」と表示されたときは、右側の **環境**（つまみのアイコン）を開き、**基本環境** で **Standard v4** 以上を選んで **適用** を押します
+# MAGIC （版が 1 のままだと、03章の `ai_parse_document` や付録 A2 の UC シークレットが動きません）。
+# MAGIC
+# MAGIC ![基本環境の版を選ぶ](./images/00_ui_env_version.png)
+# MAGIC
+# MAGIC 参考：サーバーレスの環境のバージョン（[AWS](https://docs.databricks.com/aws/ja/release-notes/serverless/environment-version/)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/release-notes/serverless/environment-version/)）、ノートブックを実行する（[AWS](https://docs.databricks.com/aws/ja/notebooks/run-notebook)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/notebooks/run-notebook)）
 # MAGIC
 # MAGIC 上から順に実行してください。
 
@@ -37,11 +61,12 @@
 
 # COMMAND ----------
 
-src = f"{RAW}/trip_summary"
-dbutils.fs.mkdirs(SOURCE_PATH)
-already = {f.name for f in dbutils.fs.ls(SOURCE_PATH)}
+src = f"{RAW}/trip_summary"  # setup.sh が置いた元データ（11日分）
+dbutils.fs.mkdirs(SOURCE_PATH)  # 自分の取り込み元フォルダ（なければ作る）
+already = {f.name for f in dbutils.fs.ls(SOURCE_PATH)}  # すでに置いてあるファイル名
 copied = 0
 for f in dbutils.fs.ls(src):
+    # まだ置いていない CSV だけをコピーする（何度実行しても同じ結果になる）
     if f.name.endswith(".csv") and f.name not in already:
         dbutils.fs.cp(f.path, f"{SOURCE_PATH}/{f.name}")
         copied += 1
@@ -65,6 +90,7 @@ display(dbutils.fs.ls(SOURCE_PATH))
 
 # COMMAND ----------
 
+# フォルダの中の CSV をまとめて読む（1行目は列名、型は自動で推定）
 df = spark.read.option("header", True).option("inferSchema", True).csv(SOURCE_PATH)
 print(f"{df.count()} 走行")
 display(df.limit(10))
@@ -76,10 +102,12 @@ display(df.limit(10))
 
 # COMMAND ----------
 
+# 試験台帳（1行＝1試験）
 display(spark.read.option("header", True).csv(f"{RAW}/ledger/test_ledger.csv").limit(10))
 
 # COMMAND ----------
 
+# PDF は binaryFile 形式で読むと、1行＝1ファイル（パス、大きさ、中身）になる。ここでは一覧だけを見る
 docs = spark.read.format("binaryFile").option("recursiveFileLookup", True).load(DOCS_ROOT).select("path", "length")
 print(f"仕様書・報告書: {docs.count()} 本")
 display(docs)
@@ -98,6 +126,7 @@ display(docs)
 
 # COMMAND ----------
 
+# 一時的なビューにして SQL で集計する（シナリオ × ソフトの版ごと）
 df.createOrReplaceTempView("trips_preview")
 display(spark.sql("""
 SELECT scenario, ecu_sw_version, count(*) AS trips,

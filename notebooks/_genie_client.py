@@ -6,6 +6,8 @@
 # MAGIC   ボリュームのファイル（仕様書）や MCP（GitHub など）を使えるのは Agent mode だけです。
 # MAGIC - **Chat mode**：`POST /api/2.0/genie/spaces/{id}/start-conversation`（SQL で答える。テーブルだけ）。
 # MAGIC - 認証はノートブックを動かしている人の権限です（データの権限もその人のものが使われます）。
+# MAGIC
+# MAGIC 参考：Genie Agents の API（[AWS](https://docs.databricks.com/aws/ja/genie-agents/conversation-api)／[Azure](https://learn.microsoft.com/ja-jp/azure/databricks/genie-agents/conversation-api)）
 
 # COMMAND ----------
 
@@ -17,6 +19,7 @@ _w = WorkspaceClient()
 
 
 def _headers():
+    # ノートブックの実行者の認証ヘッダー（トークンは表示しない）
     h = _w.config.authenticate()
     h["Content-Type"] = "application/json"
     return h
@@ -44,11 +47,12 @@ def ask_agent(agent_id, question, conversation_id=None, verbose=True, timeout=60
     body = {"input": [{"type": "message", "role": "user", "content": [{"type": "input_text", "text": question}]}]}
     if conversation_id:
         body["conversation_id"] = conversation_id
-    url = f"{_w.config.host}/api/2.0/genie/agents/{agent_id}/responses"
+    url = f"{_w.config.host}/api/2.0/genie/agents/{agent_id}/responses"  # Agent mode の API
     final, steps, conv, status = None, [], conversation_id, None
     with requests.post(url, headers=_headers(), json=body, stream=True, timeout=timeout) as r:
         r.raise_for_status()
         for event, data in _sse(r):
+            # 1つの手順（SQL の実行、MCP の呼び出し、サインインの要求など）が終わるたびに届く
             if event == "response.output_item.done":
                 item = data.get("item", {})
                 t = item.get("type")
@@ -63,6 +67,7 @@ def ask_agent(agent_id, question, conversation_id=None, verbose=True, timeout=60
                     steps.append(step)
                     if verbose:
                         print(f"[{step[0]}] {str(step[1])[:300]}")
+            # 最後のイベント：最終的な答え（Markdown）を取り出す
             if event in ("response.completed", "response.incomplete", "response.failed"):
                 resp = data.get("response", data)
                 status, conv = resp.get("status"), resp.get("conversation_id", conv)
