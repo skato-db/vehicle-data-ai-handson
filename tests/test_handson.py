@@ -1,6 +1,6 @@
 import re
 
-import genie_agent
+import handson
 
 
 def _ids(defn):
@@ -11,7 +11,7 @@ def _ids(defn):
 
 
 def test_definition_rules():
-    d = genie_agent.build_definition("c", "s", "/Volumes/c/s/spec_docs", ["system.ai.github"])
+    d = handson.build_definition("c", "s", "/Volumes/c/s/spec_docs", ["system.ai.github"])
     ids = _ids(d)
     assert all(re.fullmatch(r"[0-9a-f]{32}", i) for i in ids)
     assert len(ids) == len(set(ids))
@@ -27,6 +27,6 @@ def test_definition_rules():
 
 
 def test_definition_without_mcp():
-    d = genie_agent.build_definition("c", "s", "/Volumes/c/s/spec_docs", [])
+    d = handson.build_definition("c", "s", "/Volumes/c/s/spec_docs", [])
     assert "mcp_connections" not in d["resources"]
     assert all(t["identifier"].startswith("c.s.") for t in d["resources"]["tables"])

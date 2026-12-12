@@ -77,3 +77,15 @@ def convert_file(path, environment_version: str = "4") -> str:
     return json.dumps(
         to_ipynb(p.read_text(encoding="utf-8"), p.stem, environment_version), ensure_ascii=False
     )
+
+
+if __name__ == "__main__":
+    import pathlib
+    import sys
+
+    # 使い方：python3 dev/nb_convert.py notebooks/xx.py [...]  → 同じ場所に .ipynb を書き、.py を消す
+    for arg in sys.argv[1:]:
+        src = pathlib.Path(arg)
+        src.with_suffix(".ipynb").write_text(convert_file(src) + "\n", encoding="utf-8")
+        src.unlink()
+        print("->", src.with_suffix(".ipynb"))

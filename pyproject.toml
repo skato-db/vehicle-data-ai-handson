@@ -1,7 +1,7 @@
 [project]
 name = "vehicle-handson"
 version = "0.1.0"
-description = "車両の試験データ×AI ハンズオン教材（合成データの生成とセットアップ用ツール）"
+description = "車両の試験データ×AI ハンズオン教材（合成データの生成と、ノートブックが使う共通の関数）"
 requires-python = ">=3.10"
 dependencies = []
 
@@ -18,7 +18,7 @@ packages = ["src/vehicle_handson"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src", "scripts/lib"]
+pythonpath = ["src", "notebooks/lib", "dev"]
 
 [tool.ruff]
 line-length = 110
