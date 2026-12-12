@@ -102,6 +102,7 @@ GRANT CREATE EXTERNAL VOLUME, READ FILES, WRITE FILES ON EXTERNAL LOCATION vehic
 | 基盤モデル（Foundation Model APIs） | `databricks-claude-sonnet-4-6` などの LLM のエンドポイントを使えること（00_setup が使えるものから選ぶ） | 03 |
 | AI 関数 | `ai_parse_document`・`ai_query` が使えるリージョン。パートナーのモデルを使う AI 機能が有効なこと | 03 |
 | ワークスペースの権限 | Databricks SQL の利用、ジョブの作成（既定で可） | 04・06・07 |
+| GitHub への接続 | 05章で、サーバーレスのノートブックから `pip install` で GitHub の impulse を入れる。接続できないときは、impulse の wheel を作ってボリュームに置き、受講者に `READ VOLUME` を付ける | 05 |
 
 ## 4. プレビューと設定（ワークスペースの管理者）
 

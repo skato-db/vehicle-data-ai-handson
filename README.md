@@ -1,6 +1,6 @@
 # vehicle-data-ai-handson
 
-車両の試験データ（走行サマリーの CSV、仕様書の PDF。MDF4 は後日）を、Databricks で取り込み・加工し、AI でアプリとエージェントにするハンズオン教材。
+車両の試験データ（走行サマリーの CSV、仕様書の PDF、MDF4 の計測ファイル）を、Databricks で取り込み・加工し、AI でアプリとエージェントにするハンズオン教材。
 題材は架空の試験車 **EV-X**（車両ID `EVX01`〜`EVX03`、機種コード `EVX-*`）。データと文書はすべて合成。
 
 ## 章
@@ -12,7 +12,7 @@
 | 02 | `02_autoloader_medallion` | S3 の CSV を Auto Loader で増分取り込み → Bronze/Silver/Gold、1日の電力量と電費 | 30分 |
 | 03 | `03_spec_docs_ai` | 仕様書の PDF を `ai_parse_document` でテキストにし、`ai_query` で日本語に要約 | 15分 |
 | 04 | `04_jobs_schedule` | 02と03を Lakeflow Jobs でつなぎ、毎朝 6:00 に自動で流す（スケジュール） | 15分 |
-| 05 | （後日） | MDF4（物理値）を impulse の `mdf_signals` で並列に読み、Gold（走行ごとの指標）にする。バスロギング＋DBC は付録で `mdf4-lakeflow`（別に開発中）を使う予定 | 30分 |
+| 05 | `05_mdf4_impulse` | MDF4（物理値）を impulse の `mdf_signals` で並列に読み、SQL で走行ごとの指標にして、CSV の値と比べる（impulse は Experimental） | 25分 |
 | 06 | `06_app_builder` | Genie App Builder で振り返りアプリ（Beta。使えない環境は AI/BI ダッシュボード） | 25分 |
 | 07 | `07_genie_agent` | Genie Agent（表・仕様書のボリューム・GitHub の MCP）を API で呼び、アプリにつなぐ | 30分 |
 | 08 | `08_rag_next` | RAG エージェント（別の教材への案内） | 5分 |
@@ -60,6 +60,7 @@ uv venv && uv pip install -e '.[dev,docs]'
 python -m pytest -q && ruff check . && ruff format --check .
 python -m vehicle_handson.cli data --out data/seed   # CSV を作り直す（seed 固定）
 python -m vehicle_handson.cli docs --out data/docs   # 仕様書の HTML と PDF を作り直す（plutoprint）
+python -m vehicle_handson.cli mdf4 --out data/seed/mdf4   # 05章の MDF4 を作り直す（asammdf）
 dev/render_diagrams.sh                                       # docs/diagrams の図（HTML）を PNG にする
 python3 dev/nb_convert.py notebooks/<名前>.py                 # 下書きの .py を .ipynb（環境バージョン 4）にする
 python3 dev/run_notebook_test.py --profile <p> --upload -p catalog=<c> -p s3_base=s3://<bucket>/<prefix> 00_setup

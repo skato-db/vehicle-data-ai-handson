@@ -2,6 +2,7 @@
 
 python -m vehicle_handson.cli data  --out data/seed
 python -m vehicle_handson.cli docs  --out data/docs   # HTML を作り、plutoprint で PDF にする
+python -m vehicle_handson.cli mdf4  --out data/mdf4   # 05章の MDF4（物理値）を作る（asammdf が要る）
 """
 
 from __future__ import annotations
@@ -43,8 +44,16 @@ def main() -> None:
     g.add_argument("--out", default="data/docs")
     g.add_argument("--seed", type=int, default=20261116)
     g.add_argument("--html-only", action="store_true")
+    m = sub.add_parser("mdf4")
+    m.add_argument("--out", default="data/mdf4")
+    m.add_argument("--seed", type=int, default=20261116)
     a = p.parse_args()
-    if a.cmd == "data":
+    if a.cmd == "mdf4":
+        from vehicle_handson import mdf4
+
+        names = mdf4.write_all(pathlib.Path(a.out), a.seed)
+        print(f"mdf4={len(names)} -> {a.out}")
+    elif a.cmd == "data":
         write_data(pathlib.Path(a.out), a.seed)
     else:
         from vehicle_handson import docs

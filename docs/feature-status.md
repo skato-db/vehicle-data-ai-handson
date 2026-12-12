@@ -29,6 +29,7 @@
 | Lakeflow Connect：SharePoint・Google Drive・SFTP | GA（表記なし） | 01（表） | https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/file-connectors-overview |
 | Lakeflow Connect：Kafka・RabbitMQ | Beta | 01（表） | https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/streaming-overview |
 | Python Data Source | GA | 付録 A3 | https://docs.databricks.com/aws/en/pyspark/datasources |
+| impulse の MDF4 のデータソース（`mdf_signals` など） | **Experimental**（Databricks Labs のオープンソース。正式なサポートの対象外。v0.13.0 のリリースには入っておらず、GitHub の main のコミットを固定して入れる） | 05 | https://databrickslabs.github.io/impulse/docs/data_sources/mdf4 |
 | Zerobus Ingest | GA（C++・C# の SDK は Beta） | 付録 A2 | https://docs.databricks.com/aws/en/ingestion/zerobus-overview |
 | OpenSharing（旧 Delta Sharing） | GA（Global Distribution は Beta） | 01（表） | https://docs.databricks.com/aws/en/data-sharing/ |
 | ファイルのアップロード（UI、ボリューム） | GA（FILE 型は Beta） | 01（表） | https://docs.databricks.com/aws/en/ingestion/file-upload/ |

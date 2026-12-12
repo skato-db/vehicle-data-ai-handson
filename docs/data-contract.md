@@ -91,3 +91,25 @@ mdf4-lakeflow に頼むこと（後で揃えるとき）：
 - 初期データ（00_setup が置く）：2026-11-16〜12-01 の平日（11/23 は祝日で走らない）11日分
 - 02章で受講者が置く「翌日分」：2026-12-02
 - 04章でジョブを動かすために置く：2026-12-03（予備 2026-12-04）
+
+## 6. MDF4（05章）
+
+- 置き場所：リポジトリの `data/seed/mdf4/`。00_setup が受講者の `landing/mdf4/` にコピーする
+- 作り方：`python -m vehicle_handson.cli mdf4 --out data/seed/mdf4`（`src/vehicle_handson/mdf4.py`。asammdf で書く）
+- 走行：仕込みのある走行と、比べるための普通の走行の計8本（`mdf4.selected_trips`）。ファイル名は `<trip_id>.mf4`
+- 形式：MDF 4.10、圧縮なし、1つのチャネルグループ、10 Hz、物理値（float32。`FaultFlags` だけ uint8）。HD の開始時刻は走行サマリーの `start_time`
+- 時系列から計算した指標は、走行サマリーの CSV とほぼ同じになる（`tests/test_mdf4.py`）
+
+| 信号 | 単位 | 意味 | 使う指標 |
+|---|---|---|---|
+| `VehSpd` | km/h | 車速 | 距離、最高車速 |
+| `MotSpd` | rpm | モーターの回転数 | |
+| `MotTqCmd` / `MotTqAct` | Nm | モーターのトルクの指令／実際 | |
+| `TqLimPct` | % | トルクの上限（100 で制限なし） | トルク制限の回数（100 → 100 未満）と時間 |
+| `MotTemp` / `InvTemp` / `CoolTemp` | degC | モーター・インバーター・冷却水の温度 | 最高温度 |
+| `BattVolt` / `BattCurr` | V / A | 電池の電圧と電流（放電が正） | 電力量（電圧×電流の正の部分が消費、負の部分が回生） |
+| `SOC` | % | 電池の残量 | 開始・終了の SOC |
+| `WhlSlip` | - | 駆動輪のスリップ率 λ | スリップの件数（0.12 を超えた回数） |
+| `FaultFlags` | - | 故障フラグ（bit0：インバーターの過熱） | 故障フラグの件数（0 → 0 以外） |
+| `AmbTemp` | degC | 外気温 | 外気温の平均 |
+
