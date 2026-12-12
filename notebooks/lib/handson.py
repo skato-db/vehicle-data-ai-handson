@@ -74,7 +74,7 @@ def derived(cfg: dict, email: str) -> dict:
         # 外部ボリューム landing の実体（S3）。受講者ごとに別のパスにする
         "landing_url": cfg["s3_base"].rstrip("/") + f"/users/{key}/",
         "landing": f"{vol}/landing",  # 外部ボリューム（S3）：CSV と PDF が届く場所
-        "work": f"{vol}/work",  # マネージドボリューム：チェックポイント、元データの控え
+        "work": f"{vol}/work",  # マネージドボリューム：元データの控え
         "spec_docs": f"{vol}/spec_docs",  # マネージドボリューム：Genie Agent が読む仕様書の PDF
         "job_name": f"{NAME_PREFIX}-{key}",
         "agent_name": f"EV-X 試験データ アシスタント（{key}）",
@@ -105,7 +105,7 @@ INSTRUCTION = """あなたは試験車 EV-X（架空。車両ID EVX01〜EVX03）
 - gold_trip_summary：1行＝1走行。trip_id（例 EVX02-20261116-02）、scenario（city/highway/hill_climb/accel_decel/regen/low_mu）、電費 efficiency_wh_per_km、回生の割合 regen_ratio（0〜1）、最高温度、トルク制限の回数 torque_limit_events と時間 torque_limit_s、スリップ slip_events、故障フラグ fault_flag_count、ECU のソフトの版 ecu_sw_version、評価項目 evaluation_item。フラグ列 is_torque_limited / is_low_regen / is_high_slip / has_fault。
 - gold_daily_energy：1行＝1日×1車両。電力量（kWh）と電費（Wh/km）、回生の割合。
 - test_ledger：試験台帳。test_id、試験日、車両、評価シナリオ、評価項目、ソフトの版。
-- gold_spec_doc_insights：仕様書・報告書の日本語の要約と要点（doc_no、rev、doc_type、関連する走行ID trip_ids、要求ID requirement_ids）。
+- spec_docs_summary：仕様書・報告書の日本語の要約（file_name、doc_type、summary_ja）。file_name は <文書番号>_<内容>_rev<版>。
 
 ボリューム spec_docs：制御仕様書（EVX-C-xxx、版 rev）、要求仕様書（EVX-R-xxx、要求ID REQ-xxx）、試験手順書（EVX-TP）、試験報告書（EVX-TR）、不具合報告（DR-2026-xxx）、DRBFM、技術動向メモ（TM）。
 
@@ -117,8 +117,8 @@ INSTRUCTION = """あなたは試験車 EV-X（架空。車両ID EVX01〜EVX03）
 
 TABLE_DESCRIPTIONS = {
     "gold_daily_energy": "1日×1車両の電力量・電費・回生の割合。1日の電費の推移やランキングに使う。",
-    "gold_spec_doc_insights": "仕様書・報告書（PDF）を ai_parse_document と ai_query で要約した表。文書番号・版・要点・関連する走行ID。",
     "gold_trip_summary": "1行＝1走行の指標。トルク制限・スリップ・回生・故障フラグの仕込みを見るときの中心の表。",
+    "spec_docs_summary": "仕様書・報告書（PDF）を ai_parse_document と ai_query で日本語に要約した表。ファイル名に文書番号と版が入る。",
     "test_ledger": "試験台帳。試験ID、評価シナリオ、評価項目、ECU のソフトの版。",
 }
 

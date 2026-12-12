@@ -75,7 +75,7 @@ CREATE EXTERNAL LOCATION IF NOT EXISTS vehicle_handson_landing
 CREATE CATALOG IF NOT EXISTS handson COMMENT 'ハンズオン';
 ```
 
-任意：外部ロケーションで **ファイルイベント** を有効にすると、04章のファイル到着トリガーが、ファイルが多くても速く動きます（無効でも、ハンズオンのファイル数なら動きます。ジョブの画面に注意が出ます）。
+任意：本番でファイル到着のトリガー（フォルダにファイルが届いたらジョブを起動する）を使うなら、外部ロケーションで **ファイルイベント** を有効にすると、ファイルが多くても速く検知できます。ハンズオンの04章はスケジュールを使うので、要りません。
 参考：ファイルイベント（[AWS](https://docs.databricks.com/aws/ja/connect/unity-catalog/cloud-storage/manage-external-locations)）
 
 ## 3. 受講者に付ける権限
@@ -97,6 +97,7 @@ GRANT CREATE EXTERNAL VOLUME, READ FILES, WRITE FILES ON EXTERNAL LOCATION vehic
 | もの | 内容 | 使う章 |
 |---|---|---|
 | サーバーレスのコンピュート | ノートブックとジョブ。環境バージョン 4 以上が選べること | 全部 |
+| ストリーミングテーブル・マテリアライズドビュー | 02・03章の表は、作ると裏でサーバーレスのパイプラインが1つずつできる。受講者が自分のスキーマの中で作れること | 02・03・04 |
 | SQL ウェアハウス | 受講者に `CAN USE`。サーバーレスのウェアハウスがよい | 06・07 |
 | 基盤モデル（Foundation Model APIs） | `databricks-claude-sonnet-4-6` などの LLM のエンドポイントを使えること（00_setup が使えるものから選ぶ） | 03 |
 | AI 関数 | `ai_parse_document`・`ai_query` が使えるリージョン。パートナーのモデルを使う AI 機能が有効なこと | 03 |

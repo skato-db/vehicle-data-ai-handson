@@ -10,8 +10,8 @@
 | 00 | `00_setup` | 設定を入れ、自分のスキーマ・ボリュームを作り、データを置いて眺める | 15分 |
 | 01 | `01_extraction_overview` | データ抽出の方式の整理（MECE）と選び方（読むだけ） | 15分 |
 | 02 | `02_autoloader_medallion` | S3 の CSV を Auto Loader で増分取り込み → Bronze/Silver/Gold、1日の電力量と電費 | 30分 |
-| 03 | `03_spec_docs_ai` | 仕様書の PDF を `ai_parse_document` → `ai_query` で日本語の要約・要点 | 25分 |
-| 04 | `04_jobs_file_arrival` | 02と03を Lakeflow Jobs でつなぎ、ファイル到着トリガーで自動実行 | 15分 |
+| 03 | `03_spec_docs_ai` | 仕様書の PDF を `ai_parse_document` でテキストにし、`ai_query` で日本語に要約 | 15分 |
+| 04 | `04_jobs_schedule` | 02と03を Lakeflow Jobs でつなぎ、毎朝 6:00 に自動で流す（スケジュール） | 15分 |
 | 05 | （後日） | MDF4（物理値）を impulse の `mdf_signals` で並列に読み、Gold（走行ごとの指標）にする。バスロギング＋DBC は付録で `mdf4-lakeflow`（別に開発中）を使う予定 | 30分 |
 | 06 | `06_app_builder` | Genie App Builder で振り返りアプリ（Beta。使えない環境は AI/BI ダッシュボード） | 25分 |
 | 07 | `07_genie_agent` | Genie Agent（表・仕様書のボリューム・GitHub の MCP）を API で呼び、アプリにつなぐ | 30分 |
@@ -42,8 +42,8 @@
 |---|---|
 | スキーマ | `<カタログ>.vehicle_handson_<メールの@より前>`（接頭辞は 00_setup で変えられる） |
 | 外部ボリューム `landing` | `<S3 のパス>/users/<メールの@より前>/`（CSV と PDF が「届く」場所） |
-| マネージドボリューム `work`・`spec_docs` | チェックポイントと元データの控え／Genie Agent が読む PDF |
-| ジョブ（04章） | `vehicle-handson-<メールの@より前>`（ファイル到着トリガー） |
+| マネージドボリューム `work`・`spec_docs` | 元データの控え／Genie Agent が読む PDF |
+| ジョブ（04章） | `vehicle-handson-<メールの@より前>`（毎朝 6:00 のスケジュール。04章の最後で止める） |
 | ダッシュボード（06章）・Genie Agent（07章） | 名前の末尾に `（<メールの@より前>）` |
 
 ## 準備（管理者）

@@ -8,7 +8,8 @@
 | Auto Loader（`cloudFiles`）、`read_files` | GA（FILE 型で取り込む機能は Beta） | 02・03 | https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/ |
 | `ai_parse_document` | GA（出力の版 2.0） | 03 | https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_parse_document |
 | `ai_query`（`responseFormat`） | GA | 03 | https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_query |
-| Lakeflow Jobs のファイル到着トリガー | GA | 04 | https://docs.databricks.com/aws/en/jobs/file-arrival-triggers |
+| Lakeflow Jobs のスケジュール | GA | 04 | https://docs.databricks.com/aws/en/jobs/scheduled |
+| Lakeflow Jobs のファイル到着トリガー | GA | 04（ポイントで紹介） | https://docs.databricks.com/aws/en/jobs/file-arrival-triggers |
 | Genie App Builder・App Spaces | **Beta**（Previews の「Governed agentic app-building」）。東京は対象リージョン。Beta の間は無料 | 06 | https://docs.databricks.com/aws/en/dev-tools/databricks-apps/genie-app-builder |
 | Genie Agents（旧 Genie Spaces） | GA（サブエージェントは Beta） | 07 | https://docs.databricks.com/aws/en/genie-agents/ |
 | Genie Agent のボリュームのファイルの分析 | GA。**東京は、アカウントの管理者が cross-Geo processing を有効にする必要がある**。マネージドボリュームだけ | 07 | https://docs.databricks.com/aws/en/genie-agents/volumes |
