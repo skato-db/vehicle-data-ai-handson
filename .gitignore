@@ -41,3 +41,5 @@ config/environments/*.env
 Thumbs.db
 *.log
 npm-debug.log*
+yomiyasu-work/
+.yomiyasu/
