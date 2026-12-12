@@ -21,6 +21,7 @@ src/vehicle_handson/            # 合成データ（synth.py）と仕様書（do
 data/seed, data/docs            # 生成したデータ（コミットする。00_setup が受講者のボリュームへコピーする）
 dev/                            # 開発用：nb_convert（.py → .ipynb）、run_notebook_test（上げて上から流す）
 docs/                           # admin-setup（管理者の準備）、data-contract（列の約束）、feature-status（GA/Preview）
+  diagrams/                     # ノートブックの図の元（HTML）。dev/render_diagrams.sh で notebooks/images の PNG にする
 tests/                          # pytest（データの仕込み、文書と走行IDの整合、Genie の定義、ノートブックの形式）
 ```
 
@@ -28,6 +29,7 @@ tests/                          # pytest（データの仕込み、文書と走�
 
 - `python -m pytest -q`、`ruff check .`、`ruff format --check .`。pre-push フック（`git config core.hooksPath .githooks`）で強制。
 - データや文書を変えたら、仕込みのテスト（`tests/test_synth.py`、`tests/test_docs.py`）を先に直す。
+- 図は Mermaid ではなく画像で埋め込む（Databricks のノートブックの Markdown は Mermaid を描かない）。元の HTML を直して `dev/render_diagrams.sh`。
 - ノートブックを変えたら、`python3 dev/run_notebook_test.py --profile <p> --upload -p catalog=<c> -p s3_base=<s3> 00_setup` のあと、変えた章を流して確かめる。
 
 ## ブランチ

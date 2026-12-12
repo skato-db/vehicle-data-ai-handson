@@ -60,6 +60,7 @@ uv venv && uv pip install -e '.[dev,docs]'
 python -m pytest -q && ruff check . && ruff format --check .
 python -m vehicle_handson.cli data --out data/seed   # CSV を作り直す（seed 固定）
 python -m vehicle_handson.cli docs --out data/docs   # 仕様書の HTML と PDF を作り直す（plutoprint）
+dev/render_diagrams.sh                                       # docs/diagrams の図（HTML）を PNG にする
 python3 dev/nb_convert.py notebooks/<名前>.py                 # 下書きの .py を .ipynb（環境バージョン 4）にする
 python3 dev/run_notebook_test.py --profile <p> --upload -p catalog=<c> -p s3_base=s3://<bucket>/<prefix> 00_setup
 python3 dev/run_notebook_test.py --profile <p> 02_autoloader_medallion 03_spec_docs_ai   # 上から流して確かめる
