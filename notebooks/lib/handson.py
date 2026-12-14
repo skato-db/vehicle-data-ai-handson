@@ -77,9 +77,10 @@ def derived(cfg: dict, email: str) -> dict:
         "landing": f"{vol}/landing",  # 外部ボリューム（S3）：CSV と PDF が届く場所
         "work": f"{vol}/work",  # マネージドボリューム：元データの控え
         "spec_docs": f"{vol}/spec_docs",  # マネージドボリューム：Genie Agent が読む仕様書の PDF
-        "job_name": f"{NAME_PREFIX}-{key}",
-        "agent_name": f"EV-X 試験データ アシスタント（{key}）",
-        "dashboard_name": f"EV-X 走行の振り返り（{key}）",
+        # ジョブ・Genie Agent・ダッシュボードの名前。スキーマごとに別の名前にする（名前で探して作り直す・消す）
+        "job_name": f"{NAME_PREFIX}-{schema}",
+        "agent_name": f"EV-X 試験データ アシスタント（{schema}）",
+        "dashboard_name": f"EV-X 走行の振り返り（{schema}）",
     }
 
 
@@ -186,8 +187,21 @@ def build_definition(catalog: str, schema: str, docs_volume: str, mcp_connection
     return definition
 
 
+def find_agent_id(api, display_name: str) -> str:
+    """表示名が同じ Genie Agent の ID を返す（なければ空）。api は WorkspaceClient().api_client.do。"""
+    token = ""
+    while True:
+        r = api("GET", "/api/2.0/genie/agents", query={"page_size": 100, **({"page_token": token} if token else {})})
+        for a in r.get("genie_agents", []):
+            if a.get("display_name") == display_name:
+                return a["name"].split("/")[-1]
+        token = r.get("next_page_token", "")
+        if not token:
+            return ""
+
+
 def upsert_agent(api, display_name: str, warehouse_id: str, definition: dict, agent_id: str = "") -> str:
-    """Genie Agent を作る（ID があり、まだあれば更新する）。api は WorkspaceClient().api_client.do。ID を返す。"""
+    """Genie Agent を作る（同じ表示名があれば更新する）。api は WorkspaceClient().api_client.do。ID を返す。"""
     body = {
         "display_name": display_name,
         "description": "EV-X（架空）の評価走行の走行サマリーと仕様書群に答える（ハンズオン教材）。",
@@ -199,6 +213,7 @@ def upsert_agent(api, display_name: str, warehouse_id: str, definition: dict, ag
             api("GET", f"/api/2.0/genie/agents/{agent_id}")
         except Exception:  # noqa: BLE001  消されていたら作り直す
             agent_id = ""
+    agent_id = agent_id or find_agent_id(api, display_name)  # 同じ名前のものがあれば、それを更新する
     if agent_id:
         api("PATCH", f"/api/2.0/genie/agents/{agent_id}?update_mask=description,warehouse_id,definition", body=body)
         return agent_id

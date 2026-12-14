@@ -49,3 +49,13 @@ def test_landing_paths_do_not_overlap():
         assert a.startswith("s3://bucket/handson/") and a.endswith("/")
         for b in urls:
             assert a == b or not b.startswith(a), (a, b)
+
+
+def test_resource_names_differ_by_schema():
+    """スキーマが違えば、ジョブ・Genie Agent・ダッシュボードの名前も違う（上書きし合わない）。"""
+    base = {"s3_base": "s3://b/h", "schema_prefix": "vehicle_handson_", "catalog": "c"}
+    a = handson.derived(base, "taro@example.com")
+    b = handson.derived({**base, "schema_prefix": "vehicle_handson_test_"}, "taro@example.com")
+    for k in ("job_name", "agent_name", "dashboard_name"):
+        assert a[k] != b[k]
+        assert a["schema"] in a[k]
