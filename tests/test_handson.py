@@ -59,3 +59,37 @@ def test_resource_names_differ_by_schema():
     for k in ("job_name", "agent_name", "dashboard_name"):
         assert a[k] != b[k]
         assert a["schema"] in a[k]
+
+
+def test_pick_llm_without_fixed_names():
+    """特定の名前に頼らず、準備ができたチャット用の基盤モデルから選ぶ。"""
+    eps = [
+        {"name": "my-custom-model", "task": "llm/v1/chat", "ready": True, "foundation_model": False},
+        {"name": "databricks-gpt-6-sol", "task": "llm/v1/chat", "ready": True, "foundation_model": True},
+        {"name": "databricks-claude-opus-5", "task": "llm/v1/chat", "ready": True, "foundation_model": True},
+        {
+            "name": "databricks-claude-opus-5-5",
+            "task": "llm/v1/chat",
+            "ready": True,
+            "foundation_model": True,
+        },
+        {
+            "name": "databricks-claude-sonnet-9",
+            "task": "llm/v1/chat",
+            "ready": False,
+            "foundation_model": True,
+        },
+        {
+            "name": "databricks-bge-large-en",
+            "task": "llm/v1/embeddings",
+            "ready": True,
+            "foundation_model": True,
+        },
+    ]
+    assert handson.pick_llm(eps) == "databricks-claude-opus-5-5"
+    assert handson.pick_llm(eps, preferred="x") == "x"
+    assert handson.pick_llm(eps[1:2]) == "databricks-gpt-6-sol"
+    import pytest
+
+    with pytest.raises(ValueError):
+        handson.pick_llm(eps[-1:])

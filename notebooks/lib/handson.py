@@ -27,14 +27,8 @@ DEFAULTS = {
 #: ジョブなどの名前の接頭辞
 NAME_PREFIX = "vehicle-handson"
 
-#: LLM の候補（上から順に、ワークスペースにあるものを使う）
-LLM_CANDIDATES = (
-    "databricks-claude-sonnet-4-6",
-    "databricks-claude-sonnet-4-5",
-    "databricks-claude-sonnet-5",
-    "databricks-gpt-5-mini",
-    "databricks-meta-llama-3-3-70b-instruct",
-)
+#: LLM を自動で選ぶときの、好む順（名前にこの文字列を含むもの。同じ順位なら名前の新しそうなもの）
+LLM_PREFERENCE = ("claude-sonnet", "claude-opus", "claude", "gpt", "gemini", "llama")
 
 
 def user_key(email: str) -> str:
@@ -84,13 +78,26 @@ def derived(cfg: dict, email: str) -> dict:
     }
 
 
-def pick_llm(available: set[str], preferred: str = "") -> str:
+def pick_llm(endpoints: list[dict], preferred: str = "") -> str:
+    """使う LLM のエンドポイントを選ぶ。
+
+    endpoints は {"name", "task", "ready", "foundation_model"} の一覧（00_setup がワークスペースから集める）。
+    preferred があればそれを使う。なければ、準備ができているチャット用の基盤モデル（Databricks が用意した
+    Foundation Model APIs）から、LLM_PREFERENCE の順に選ぶ。特定の名前には頼らない。
+    """
     if preferred:
         return preferred
-    for name in LLM_CANDIDATES:
-        if name in available:
-            return name
-    raise ValueError("使える LLM のエンドポイントがありません。00_setup の llm_endpoint に入れてください。")
+    chat = [e["name"] for e in endpoints if e["task"] == "llm/v1/chat" and e["ready"] and e["foundation_model"]]
+    if not chat:
+        raise ValueError("使える LLM のエンドポイントがありません。00_setup の入力欄 llm_endpoint に名前を入れてください。")
+
+    def rank(name: str) -> tuple[int, list[int]]:
+        hit = [i for i, k in enumerate(LLM_PREFERENCE) if k in name]
+        # 名前の中の数字を版として比べ、新しい版を先にする（5-5 は 5 より、5 は 4-8 より新しい）
+        version = [-int(x) for x in re.findall(r"\d+", name)] + [1]
+        return (hit[0] if hit else len(LLM_PREFERENCE), version)
+
+    return sorted(chat, key=rank)[0]
 
 
 # ---------------------------------------------------------------- Genie Agent
