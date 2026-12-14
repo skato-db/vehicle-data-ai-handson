@@ -25,6 +25,7 @@
 | `appendix/A1_federation_lakeflow_connect` | Lakehouse Federation（外部の DB をコピーせずに読む）と Lakeflow Connect（CDC）の説明と要のコード（読むだけ） | 10分 |
 | `appendix/A2_zerobus` | Zerobus Ingest で走行テレメトリを直接送る仕組みと、Python SDK の要のコード（読むだけ） | 5分 |
 | `appendix/A3_python_data_source` | Python Data Source で独自の API（架空の台上試験機）を読む | 5分 |
+| `appendix/A4_sdp_pipeline` | 02章の Bronze → Silver → Gold を、1つの Lakeflow Spark Declarative Pipelines のパイプラインにして動かす（ソースは `appendix/sdp/trip_pipeline.sql`。画面の「ジョブとパイプライン」で確かめられる） | 15分 |
 
 各機能の GA/Preview 状況は [docs/feature-status.md](docs/feature-status.md)、CSV の列と走行IDの決まりは [docs/data-contract.md](docs/data-contract.md) にまとめた。
 

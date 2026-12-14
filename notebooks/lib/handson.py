@@ -75,6 +75,9 @@ def derived(cfg: dict, email: str) -> dict:
         "job_name": f"{NAME_PREFIX}-{schema}",
         "agent_name": f"EV-X 試験データ アシスタント（{schema}）",
         "dashboard_name": f"EV-X 走行の振り返り（{schema}）",
+        # 付録 A4 の SDP のパイプラインと、その表を作るスキーマ
+        "pipeline_name": f"{NAME_PREFIX}-sdp-{schema}",
+        "sdp_schema": f"{schema}_sdp",
     }
 
 
