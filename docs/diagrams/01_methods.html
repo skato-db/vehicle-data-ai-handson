@@ -1,0 +1,69 @@
+<!doctype html>
+<!-- 01章の図「データを使う方式（2つの軸）」。dev/render_diagrams.sh で notebooks/images/01_methods.png にする -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="height" content="710">
+<link rel="stylesheet" href="style.css">
+<style>
+  .grid { display: grid; grid-template-columns: 170px 1fr 1fr; grid-template-rows: auto auto auto; gap: 12px; }
+  .axis { display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; font-size: 20px;
+          background: #EEF1F4; border-radius: 10px; text-align: center; line-height: 1.4; padding: 10px; }
+  .axis small { font-weight: 400; font-size: 15px; color: #5A6B7B; }
+  .corner { background: none; font-size: 14px; color: #5A6B7B; font-weight: 400; }
+  .cell { display: flex; flex-direction: column; gap: 10px; }
+  .none { border: 2px dashed #C5CED6; border-radius: 12px; color: #8795A1; font-size: 17px;
+          display: flex; align-items: center; justify-content: center; text-align: center; padding: 14px; flex: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>データを Databricks で使う方式：2つの軸で4つに分ける</h1>
+  <div class="grid">
+    <div class="axis corner">縦：誰が動かすか<br>横：データを動かすか</div>
+    <div class="axis">コピーしない<small>その場で読む。常に最新</small></div>
+    <div class="axis">取り込む<small>Delta の表にためる。履歴・重い集計に向く</small></div>
+
+    <div class="axis">Databricks が<br>取りに行く</div>
+    <div class="cell">
+      <div class="box a" style="flex:1">
+        <h2>A. その場で読む</h2>
+        <ul>
+          <li><b>Lakehouse Federation</b>：外部の DB を SQL で直接読む<span class="ch">付録 A1</span></li>
+          <li><b>OpenSharing</b>：他の組織と、コピーを渡さずに共有する</li>
+          <li><b>MCP</b>：エージェントが GitHub などを必要なときだけ呼ぶ<span class="ch">07章</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="cell">
+      <div class="box b">
+        <h2>B. マネージドのコネクタ（Lakeflow Connect）</h2>
+        <ul>
+          <li><b>DB</b>：変更（CDC）を差分で取り込む<span class="ch">付録 A1</span></li>
+          <li><b>SaaS・ファイル・ストリーミング</b>：Salesforce、SharePoint、Kafka など</li>
+        </ul>
+      </div>
+      <div class="box c">
+        <h2>C. コードで取りに行く</h2>
+        <ul>
+          <li><b>Auto Loader・read_files</b>：S3 に届いたファイルだけを取り込む<span class="ch">02・03章</span></li>
+          <li><b>Python Data Source</b>：独自の API・機器を読む<span class="ch">付録 A3</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="axis">発生元から<br>送る</div>
+    <div class="cell"><div class="none">（送る側がコピーしないで済ませる方式はない）</div></div>
+    <div class="cell">
+      <div class="box d">
+        <h2>D. 発生元から送る</h2>
+        <ul>
+          <li><b>Zerobus Ingest</b>：車両・計測 PC から表へ直接送る。中継が要らない<span class="ch">付録 A2</span></li>
+          <li><b>ファイルのアップロード</b>：手元のファイルを画面から置く</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang='ja'><head><meta charset='utf-8'><title>トラクション制御（スリップ制御、TCS）制御仕様書</title><style>
+@page { size: A4; margin: 18mm 16mm; }
+body { font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif; font-size: 10.5pt; line-height: 1.6; }
+h1 { font-size: 16pt; border-bottom: 2px solid #333; padding-bottom: 4px; }
+h2 { font-size: 12.5pt; margin-top: 18px; border-left: 5px solid #1b5e7a; padding-left: 6px; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0; }
+th, td { border: 1px solid #888; padding: 3px 6px; font-size: 9.5pt; vertical-align: top; }
+th { background: #e8eef2; }
+.meta td { border: 1px solid #bbb; }
+.notice { font-size: 8.5pt; color: #666; margin-top: 24px; }
+</style></head><body><h1>トラクション制御（スリップ制御、TCS）制御仕様書</h1><table class='meta'><tr><th>文書番号</th><td>EVX-C-103</td></tr><tr><th>版</th><td>rev2</td></tr><tr><th>種類</th><td>制御仕様書</td></tr><tr><th>機種</th><td>EVX（架空の試験車。eAxle 1基、前輪駆動、電池 78 kWh）</td></tr><tr><th>発行日</th><td>2026-07-02</td></tr><tr><th>作成</th><td>車両統合制御</td></tr><tr><th>状態</th><td>最新版</td></tr></table><h2>目的</h2><p>低μ路での駆動輪の空転（スリップ）を抑える。</p><h2>入力</h2><table><tr><th>信号名</th><th>単位</th><th>周期</th><th>出どころ</th></tr><tr><td>WhlSpd_FL/FR/RL/RR（車輪速）</td><td>km/h</td><td>100 Hz</td><td>ブレーキ ECU</td></tr><tr><td>VehSpd（車速）</td><td>km/h</td><td>100 Hz</td><td>車両統合制御</td></tr><tr><td>TqCmd（トルク指令）</td><td>Nm</td><td>100 Hz</td><td>車両統合制御</td></tr><tr><td>Rdyn（タイヤ動的半径）</td><td>m</td><td>パラメータ</td><td>車両ごとの設定</td></tr></table><h2>処理</h2><p>1. スリップ率 λ = (駆動輪の車輪速 − 車速) ÷ 車速。車輪速は Rdyn を使って求める。</p><p>2. 目標スリップ率は乾燥路 0.08、低μ推定時 0.05。</p><p>3. λ &gt; 0.12 が 100 ms 続いたら「スリップ」1 件と数え、TCS を作動させる（TcsActive=1）。</p><p>4. トルクを PI 制御で下げ、λ を目標に戻す。</p><p>注意：Rdyn がタイヤと合っていないと、車輪速の算出がずれて判定が遅れ、スリップの件数が増える。</p><h2>出力</h2><table><tr><th>信号名</th><th>単位</th><th>周期</th><th>行き先</th></tr><tr><td>TqReduce（トルク低減量）</td><td>Nm</td><td>100 Hz</td><td>車両統合制御</td></tr><tr><td>TcsActive（TCS 作動）</td><td>-</td><td>10 Hz</td><td>計測</td></tr></table><h2>関連文書</h2><p>EVX-TP-02（低μ路の手順）、DR-2026-033、DRBFM-EVX-C-103-Rdyn</p><p class='notice'>本書は教材用に作成した架空の文書であり、実在の製品・組織とは関係ありません。</p></body></html>

@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang='ja'><head><meta charset='utf-8'><title>登坂評価 試験手順書</title><style>
+@page { size: A4; margin: 18mm 16mm; }
+body { font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif; font-size: 10.5pt; line-height: 1.6; }
+h1 { font-size: 16pt; border-bottom: 2px solid #333; padding-bottom: 4px; }
+h2 { font-size: 12.5pt; margin-top: 18px; border-left: 5px solid #1b5e7a; padding-left: 6px; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0; }
+th, td { border: 1px solid #888; padding: 3px 6px; font-size: 9.5pt; vertical-align: top; }
+th { background: #e8eef2; }
+.meta td { border: 1px solid #bbb; }
+.notice { font-size: 8.5pt; color: #666; margin-top: 24px; }
+</style></head><body><h1>登坂評価 試験手順書</h1><table class='meta'><tr><th>文書番号</th><td>EVX-TP-01</td></tr><tr><th>版</th><td>rev2</td></tr><tr><th>種類</th><td>試験手順書</td></tr><tr><th>機種</th><td>EVX（架空の試験車。eAxle 1基、前輪駆動、電池 78 kWh）</td></tr><tr><th>発行日</th><td>2026-09-12</td></tr><tr><th>作成</th><td>試験評価</td></tr><tr><th>状態</th><td>最新版</td></tr></table><h2>目的</h2><p>REQ-EAX-003、REQ-EAX-005 を確かめる。</p><h2>条件</h2><p>テストコースの登坂路（勾配 10 %、1 周 2.4 km）。外気温 5〜20 °C。SOC 70〜90 % で開始。</p><h2>手順</h2><p>1. 平坦路で 10 分の暖機。</p><p>2. 登坂路を 60 km/h 目標で 5 周する（1 走行）。</p><p>3. 冷却のため 20 分以上空けて、もう 1 走行する。</p><p>4. MDF4 で MotTemp、TqCmd、TqLim、VehSpd を記録する。走行IDはファイル名に付ける。</p><h2>判定</h2><p>最高モーター温度 ≤ 180 °C、トルク制限の回数 0〜1 回、車速の低下 &lt; 5 km/h。</p><p class='notice'>本書は教材用に作成した架空の文書であり、実在の製品・組織とは関係ありません。</p></body></html>

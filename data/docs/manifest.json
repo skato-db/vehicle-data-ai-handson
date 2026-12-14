@@ -1,0 +1,262 @@
+[
+  {
+    "file": "control_spec/EVX-C-101_torque-derate_rev2.pdf",
+    "doc_no": "EVX-C-101",
+    "rev": 2,
+    "doc_type": "control_spec",
+    "title": "トルク制限（モーター温度ディレーティング）制御仕様書",
+    "issued": "2026-06-10",
+    "trip_ids": []
+  },
+  {
+    "file": "control_spec/EVX-C-101_torque-derate_rev3.pdf",
+    "doc_no": "EVX-C-101",
+    "rev": 3,
+    "doc_type": "control_spec",
+    "title": "トルク制限（モーター温度ディレーティング）制御仕様書",
+    "issued": "2026-11-21",
+    "trip_ids": []
+  },
+  {
+    "file": "control_spec/EVX-C-102_regen-coordination_rev1.pdf",
+    "doc_no": "EVX-C-102",
+    "rev": 1,
+    "doc_type": "control_spec",
+    "title": "回生協調ブレーキ 制御仕様書",
+    "issued": "2026-05-20",
+    "trip_ids": []
+  },
+  {
+    "file": "control_spec/EVX-C-103_traction-control_rev2.pdf",
+    "doc_no": "EVX-C-103",
+    "rev": 2,
+    "doc_type": "control_spec",
+    "title": "トラクション制御（スリップ制御、TCS）制御仕様書",
+    "issued": "2026-07-02",
+    "trip_ids": []
+  },
+  {
+    "file": "control_spec/EVX-C-104_failsafe-limp_rev1.pdf",
+    "doc_no": "EVX-C-104",
+    "rev": 1,
+    "doc_type": "control_spec",
+    "title": "フェールセーフ（LIMP モード遷移）制御仕様書",
+    "issued": "2026-04-15",
+    "trip_ids": []
+  },
+  {
+    "file": "control_spec/EVX-C-105_thermal-management_rev1.pdf",
+    "doc_no": "EVX-C-105",
+    "rev": 1,
+    "doc_type": "control_spec",
+    "title": "熱管理（冷却水ポンプ・ファン）制御仕様書",
+    "issued": "2026-05-08",
+    "trip_ids": []
+  },
+  {
+    "file": "requirement/EVX-R-001_eaxle-system-requirements_rev1.pdf",
+    "doc_no": "EVX-R-001",
+    "rev": 1,
+    "doc_type": "requirement",
+    "title": "eAxle システム要求仕様書（車両メーカー提示）",
+    "issued": "2026-03-01",
+    "trip_ids": []
+  },
+  {
+    "file": "requirement/EVX-R-002_regen-requirements_rev1.pdf",
+    "doc_no": "EVX-R-002",
+    "rev": 1,
+    "doc_type": "requirement",
+    "title": "回生ブレーキ要求仕様書（車両メーカー提示）",
+    "issued": "2026-03-01",
+    "trip_ids": []
+  },
+  {
+    "file": "test_procedure/EVX-TP-01_hill-climb-procedure_rev2.pdf",
+    "doc_no": "EVX-TP-01",
+    "rev": 2,
+    "doc_type": "test_procedure",
+    "title": "登坂評価 試験手順書",
+    "issued": "2026-09-12",
+    "trip_ids": []
+  },
+  {
+    "file": "test_procedure/EVX-TP-02_low-mu-procedure_rev1.pdf",
+    "doc_no": "EVX-TP-02",
+    "rev": 1,
+    "doc_type": "test_procedure",
+    "title": "低μ路評価 試験手順書",
+    "issued": "2026-09-12",
+    "trip_ids": []
+  },
+  {
+    "file": "test_procedure/EVX-TP-03_regen-procedure_rev1.pdf",
+    "doc_no": "EVX-TP-03",
+    "rev": 1,
+    "doc_type": "test_procedure",
+    "title": "回生評価 試験手順書",
+    "issued": "2026-09-12",
+    "trip_ids": []
+  },
+  {
+    "file": "test_report/EVX-TR-2026-1120_hill-climb-report_rev1.pdf",
+    "doc_no": "EVX-TR-2026-1120",
+    "rev": 1,
+    "doc_type": "test_report",
+    "title": "登坂評価 試験報告書（2026-11-16〜11-20）",
+    "issued": "2026-11-20",
+    "trip_ids": [
+      "EVX02-20261116-01",
+      "EVX02-20261116-02",
+      "EVX02-20261117-01",
+      "EVX02-20261117-02",
+      "EVX02-20261118-01",
+      "EVX02-20261118-02",
+      "EVX02-20261119-02",
+      "EVX02-20261120-03"
+    ]
+  },
+  {
+    "file": "test_report/EVX-TR-2026-1201_hill-climb-recheck-report_rev1.pdf",
+    "doc_no": "EVX-TR-2026-1201",
+    "rev": 1,
+    "doc_type": "test_report",
+    "title": "登坂評価 再評価報告書（EAX-SW 2.4.0）",
+    "issued": "2026-12-01",
+    "trip_ids": [
+      "EVX02-20261124-01",
+      "EVX02-20261124-02",
+      "EVX02-20261125-01",
+      "EVX02-20261125-02",
+      "EVX02-20261127-01",
+      "EVX02-20261127-02",
+      "EVX03-20261124-01",
+      "EVX03-20261124-02",
+      "EVX03-20261126-02"
+    ]
+  },
+  {
+    "file": "test_report/EVX-TR-2026-1125-LM_low-mu-report_rev1.pdf",
+    "doc_no": "EVX-TR-2026-1125-LM",
+    "rev": 1,
+    "doc_type": "test_report",
+    "title": "低μ路評価 試験報告書",
+    "issued": "2026-11-26",
+    "trip_ids": [
+      "EVX01-20261117-01",
+      "EVX01-20261117-02",
+      "EVX01-20261120-01",
+      "EVX01-20261120-02",
+      "EVX03-20261118-01",
+      "EVX03-20261118-02",
+      "EVX01-20261125-01",
+      "EVX01-20261125-02"
+    ]
+  },
+  {
+    "file": "test_report/EVX-TR-2026-1127-RG_regen-report_rev1.pdf",
+    "doc_no": "EVX-TR-2026-1127-RG",
+    "rev": 1,
+    "doc_type": "test_report",
+    "title": "回生評価 試験報告書",
+    "issued": "2026-11-27",
+    "trip_ids": [
+      "EVX01-20261119-01",
+      "EVX01-20261119-02",
+      "EVX03-20261119-01",
+      "EVX03-20261119-02",
+      "EVX03-20261127-01",
+      "EVX03-20261127-02",
+      "EVX03-20261116-01",
+      "EVX02-20261118-03",
+      "EVX01-20261124-02"
+    ]
+  },
+  {
+    "file": "defect/DR-2026-031_hill-climb-torque-derate_rev1.pdf",
+    "doc_no": "DR-2026-031",
+    "rev": 1,
+    "doc_type": "defect",
+    "title": "不具合報告書：登坂でトルク制限が入り車速が落ちる",
+    "issued": "2026-11-18",
+    "trip_ids": [
+      "EVX02-20261116-01",
+      "EVX02-20261116-02"
+    ]
+  },
+  {
+    "file": "defect/DR-2026-033_low-mu-slip-evx01_rev1.pdf",
+    "doc_no": "DR-2026-033",
+    "rev": 1,
+    "doc_type": "defect",
+    "title": "不具合報告書：EVX01 の低μ路評価でスリップが多い",
+    "issued": "2026-11-20",
+    "trip_ids": [
+      "EVX01-20261117-01",
+      "EVX01-20261117-02",
+      "EVX01-20261120-01",
+      "EVX01-20261120-02"
+    ]
+  },
+  {
+    "file": "defect/DR-2026-034_inverter-overheat-fault_rev1.pdf",
+    "doc_no": "DR-2026-034",
+    "rev": 1,
+    "doc_type": "defect",
+    "title": "不具合報告書：EVX03 で故障フラグ（インバーター過熱）が立ち LIMP モードに入った",
+    "issued": "2026-11-25",
+    "trip_ids": [
+      "EVX03-20261125-02"
+    ]
+  },
+  {
+    "file": "defect/DR-2026-036_low-regen-cold_rev1.pdf",
+    "doc_no": "DR-2026-036",
+    "rev": 1,
+    "doc_type": "defect",
+    "title": "不具合報告書：低温で回生の割合が要求を下回る",
+    "issued": "2026-11-27",
+    "trip_ids": [
+      "EVX01-20261119-01",
+      "EVX01-20261119-02",
+      "EVX03-20261119-01",
+      "EVX03-20261119-02"
+    ]
+  },
+  {
+    "file": "drbfm/DRBFM-EVX-C-101-r3_torque-derate-rev3_rev1.pdf",
+    "doc_no": "DRBFM-EVX-C-101-r3",
+    "rev": 1,
+    "doc_type": "drbfm",
+    "title": "DRBFM：トルク制限 rev3 の変更",
+    "issued": "2026-11-21",
+    "trip_ids": []
+  },
+  {
+    "file": "drbfm/DRBFM-EVX-C-103-Rdyn_traction-rdyn_rev1.pdf",
+    "doc_no": "DRBFM-EVX-C-103-Rdyn",
+    "rev": 1,
+    "doc_type": "drbfm",
+    "title": "DRBFM：タイヤ交換時の動的半径の変更",
+    "issued": "2026-11-22",
+    "trip_ids": []
+  },
+  {
+    "file": "tech_memo/TM-2026-07_sic-inverter-trend_rev1.pdf",
+    "doc_no": "TM-2026-07",
+    "rev": 1,
+    "doc_type": "tech_memo",
+    "title": "技術動向メモ：SiC インバーターと eAxle の効率",
+    "issued": "2026-07-30",
+    "trip_ids": []
+  },
+  {
+    "file": "tech_memo/TM-2026-09_eaxle-thermal-trend_rev1.pdf",
+    "doc_no": "TM-2026-09",
+    "rev": 1,
+    "doc_type": "tech_memo",
+    "title": "技術動向メモ：eAxle の熱マネジメント（油冷と予測制御）",
+    "issued": "2026-09-18",
+    "trip_ids": []
+  }
+]

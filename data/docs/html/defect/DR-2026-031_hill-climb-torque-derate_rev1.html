@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang='ja'><head><meta charset='utf-8'><title>不具合報告書：登坂でトルク制限が入り車速が落ちる</title><style>
+@page { size: A4; margin: 18mm 16mm; }
+body { font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif; font-size: 10.5pt; line-height: 1.6; }
+h1 { font-size: 16pt; border-bottom: 2px solid #333; padding-bottom: 4px; }
+h2 { font-size: 12.5pt; margin-top: 18px; border-left: 5px solid #1b5e7a; padding-left: 6px; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0; }
+th, td { border: 1px solid #888; padding: 3px 6px; font-size: 9.5pt; vertical-align: top; }
+th { background: #e8eef2; }
+.meta td { border: 1px solid #bbb; }
+.notice { font-size: 8.5pt; color: #666; margin-top: 24px; }
+</style></head><body><h1>不具合報告書：登坂でトルク制限が入り車速が落ちる</h1><table class='meta'><tr><th>文書番号</th><td>DR-2026-031</td></tr><tr><th>版</th><td>rev1</td></tr><tr><th>種類</th><td>不具合報告書</td></tr><tr><th>機種</th><td>EVX（架空の試験車。eAxle 1基、前輪駆動、電池 78 kWh）</td></tr><tr><th>発行日</th><td>2026-11-18</td></tr><tr><th>作成</th><td>試験評価 → eAxle 制御開発</td></tr><tr><th>状態</th><td>対策済み（EAX-SW 2.4.0）</td></tr></table><h2>現象</h2><p>EVX02 の登坂評価で、モーター温度が 150 °C を超えるとトルクが 60 % に落ち、車速が約 9 km/h 下がった。代表の走行：EVX02-20261116-02（最高 160.4 °C、トルク制限 6 回）。</p><h2>なぜなぜ分析</h2><p>なぜ車速が落ちたか → トルク上限がステップで 60 % に下がった。</p><p>なぜステップか → EVX-C-101 rev2 の仕様。</p><p>なぜ 150 °C に早く届くか → 登坂の始めに冷却水ポンプが 50 % 程度しか回っていない（EVX-C-105 のマップ）。</p><h2>対策</h2><p>EVX-C-101 rev3：開始温度 155 °C、線形の制限、勾配による予冷。EAX-SW 2.4.0 で 2026-11-24 に EVX01/EVX02 へ適用。</p><h2>効果の確認</h2><p>EVX-TR-2026-1201 で、トルク制限が 0〜1 回に減ったことを確かめた。</p><p class='notice'>本書は教材用に作成した架空の文書であり、実在の製品・組織とは関係ありません。</p></body></html>

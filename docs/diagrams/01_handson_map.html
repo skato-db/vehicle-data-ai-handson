@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- 01章の図「このハンズオンのデータと方式」。dev/render_diagrams.sh で notebooks/images/01_handson_map.png にする -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="height" content="740">
+<link rel="stylesheet" href="style.css">
+<style>
+  .map { display: grid; grid-template-columns: 470px 90px 1fr; row-gap: 12px; }
+  .map .box { display: flex; flex-direction: column; justify-content: center; }
+  .map .src { font-size: 19px; font-weight: 700; }
+  .map .src small { font-weight: 400; font-size: 15px; color: #5A6B7B; }
+  .arrow::before { content: ""; flex: 1; height: 3px; background: #5A6B7B; }
+  .arrow::after { content: "▶"; }
+  .map h2 { font-size: 19px; margin: 0; }
+  .map p { font-size: 15px; color: #3C4A57; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>このハンズオンのデータと、使う方式</h1>
+  <div class="map">
+    <div class="box src">走行サマリーの CSV・仕様書の PDF<small>毎日 S3 に届く</small></div>
+    <div class="arrow"></div>
+    <div class="box c"><h2>C. Auto Loader <span class="ch">02・03章</span></h2><p>届いたファイルだけを取り込み、Bronze → Silver → Gold に</p></div>
+
+    <div class="box src">MDF4 の走行ログ<small>計測器の記録ファイル</small></div>
+    <div class="arrow"></div>
+    <div class="box c"><h2>C. Python Data Source（impulse） <span class="ch">05章</span></h2><p>MDF4 の信号を並列に読み、走行ごとの指標にする</p></div>
+
+    <div class="box src">台上試験機の独自 API</div>
+    <div class="arrow"></div>
+    <div class="box c"><h2>C. Python Data Source <span class="ch">付録 A3</span></h2><p>spark.read.format("名前") で読めるようにする</p></div>
+
+    <div class="box src">試験管理DB<small>車両・部品・ソフトの版</small></div>
+    <div class="arrow"></div>
+    <div class="box a"><h2>A. Federation <span class="ch">付録 A1</span></h2><p>コピーせずに読む。履歴をためるなら B. Lakeflow Connect で差分を取り込む</p></div>
+
+    <div class="box src">GitHub のリポジトリ<small>ソフトの変更履歴など</small></div>
+    <div class="arrow"></div>
+    <div class="box a"><h2>A. MCP <span class="ch">07章</span></h2><p>Genie Agent が、使うときだけ読む</p></div>
+
+    <div class="box src">走行中のテレメトリ</div>
+    <div class="arrow"></div>
+    <div class="box d"><h2>D. Zerobus <span class="ch">付録 A2</span></h2><p>車両・計測 PC から表へ直接送る</p></div>
+  </div>
+</div>
+</body>
+</html>

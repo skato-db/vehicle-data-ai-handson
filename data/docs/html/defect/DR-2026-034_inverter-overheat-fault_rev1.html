@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang='ja'><head><meta charset='utf-8'><title>不具合報告書：EVX03 で故障フラグ（インバーター過熱）が立ち LIMP モードに入った</title><style>
+@page { size: A4; margin: 18mm 16mm; }
+body { font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif; font-size: 10.5pt; line-height: 1.6; }
+h1 { font-size: 16pt; border-bottom: 2px solid #333; padding-bottom: 4px; }
+h2 { font-size: 12.5pt; margin-top: 18px; border-left: 5px solid #1b5e7a; padding-left: 6px; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0; }
+th, td { border: 1px solid #888; padding: 3px 6px; font-size: 9.5pt; vertical-align: top; }
+th { background: #e8eef2; }
+.meta td { border: 1px solid #bbb; }
+.notice { font-size: 8.5pt; color: #666; margin-top: 24px; }
+</style></head><body><h1>不具合報告書：EVX03 で故障フラグ（インバーター過熱）が立ち LIMP モードに入った</h1><table class='meta'><tr><th>文書番号</th><td>DR-2026-034</td></tr><tr><th>版</th><td>rev1</td></tr><tr><th>種類</th><td>不具合報告書</td></tr><tr><th>機種</th><td>EVX（架空の試験車。eAxle 1基、前輪駆動、電池 78 kWh）</td></tr><tr><th>発行日</th><td>2026-11-25</td></tr><tr><th>作成</th><td>試験評価 → 熱マネジメント</td></tr><tr><th>状態</th><td>調査中（暫定対策済み）</td></tr></table><h2>現象</h2><p>走行 EVX03-20261125-02（高速周回）で、インバーター温度が 98.5 °C に達し、FaultFlags の bit0（インバーター過熱）が 3 回立った。LIMP モードに入り、最高車速は 62.0 km/h に制限された。</p><h2>原因（調査中）</h2><p>冷却水ポンプのコネクタに接触不良があり、流量が指令の約 45 % に下がっていた。DTC P0A2F（ポンプ異常）が記録されていた。</p><h2>暫定対策</h2><p>コネクタを交換した。EVX03 のソフトの更新（EAX-SW 2.4.0）は、本件の恒久対策が決まるまで保留する。</p><h2>関連</h2><p>EVX-C-104（故障フラグの定義）、EVX-C-105（ポンプの診断）</p><p class='notice'>本書は教材用に作成した架空の文書であり、実在の製品・組織とは関係ありません。</p></body></html>

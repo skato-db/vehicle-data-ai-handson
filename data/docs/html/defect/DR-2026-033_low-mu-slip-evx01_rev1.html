@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang='ja'><head><meta charset='utf-8'><title>不具合報告書：EVX01 の低μ路評価でスリップが多い</title><style>
+@page { size: A4; margin: 18mm 16mm; }
+body { font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif; font-size: 10.5pt; line-height: 1.6; }
+h1 { font-size: 16pt; border-bottom: 2px solid #333; padding-bottom: 4px; }
+h2 { font-size: 12.5pt; margin-top: 18px; border-left: 5px solid #1b5e7a; padding-left: 6px; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0; }
+th, td { border: 1px solid #888; padding: 3px 6px; font-size: 9.5pt; vertical-align: top; }
+th { background: #e8eef2; }
+.meta td { border: 1px solid #bbb; }
+.notice { font-size: 8.5pt; color: #666; margin-top: 24px; }
+</style></head><body><h1>不具合報告書：EVX01 の低μ路評価でスリップが多い</h1><table class='meta'><tr><th>文書番号</th><td>DR-2026-033</td></tr><tr><th>版</th><td>rev1</td></tr><tr><th>種類</th><td>不具合報告書</td></tr><tr><th>機種</th><td>EVX（架空の試験車。eAxle 1基、前輪駆動、電池 78 kWh）</td></tr><tr><th>発行日</th><td>2026-11-20</td></tr><tr><th>作成</th><td>試験評価 → 車両統合制御</td></tr><tr><th>状態</th><td>対策済み</td></tr></table><h2>現象</h2><p>EVX01 の低μ路評価で、1 走行あたりのスリップが 18〜29 件（EVX01-20261117-01 は 29 件）。EVX03 は 5〜8 件。</p><h2>原因</h2><p>EVX01 は 11/10 にタイヤを外径の大きいものに交換したが、EVX-C-103 の Rdyn を 0.318 m のまま更新していなかった（正しくは 0.329 m）。駆動輪の車輪速が低く算出され、λ の判定と TCS の作動が遅れた。</p><h2>対策</h2><p>2026-11-24 に Rdyn を 0.329 m に更新（EAX-SW 2.4.0 の更新と同時）。タイヤ交換時のパラメータ確認を EVX-TP-02 の条件に追加。</p><h2>効果の確認</h2><p>11/25 の再評価で 4〜6 件。EVX-TR-2026-1125-LM 参照。</p><p class='notice'>本書は教材用に作成した架空の文書であり、実在の製品・組織とは関係ありません。</p></body></html>

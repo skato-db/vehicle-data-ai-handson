@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- 01章の図「選び方の目安」。dev/render_diagrams.sh で notebooks/images/01_decision.png にする -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="height" content="720">
+<link rel="stylesheet" href="style.css">
+<style>
+  .flow { display: grid; grid-template-columns: 560px 110px 1fr; row-gap: 0; }
+  .q { font-size: 20px; font-weight: 700; display: flex; align-items: center; border-radius: 40px; padding: 18px 26px; }
+  .q small { display: block; font-weight: 400; font-size: 15px; color: #5A6B7B; margin-top: 2px; }
+  .down { grid-column: 1; display: flex; flex-direction: column; align-items: center; color: #5A6B7B; font-weight: 700; font-size: 16px; height: 64px; justify-content: center; }
+  .down::before { content: ""; width: 3px; height: 22px; background: #5A6B7B; }
+  .down::after { content: "▼"; font-size: 14px; line-height: 1; }
+  .spacer { grid-column: 2 / 4; }
+  .yes::before { content: ""; flex: 1; height: 3px; background: #5A6B7B; margin-right: 4px; }
+  .yes::after { content: "▶"; margin-left: 2px; }
+  .yes span { order: -1; position: absolute; }
+  .yes { position: relative; gap: 0; }
+  .label { position: absolute; top: 18px; left: 26px; font-size: 16px; color: #5A6B7B; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>選び方の目安：上から順に3つの問いに答える</h1>
+  <div class="flow">
+    <div class="box q">① 毎回最新を、少しだけ見られればよい？</div>
+    <div class="arrow yes"><span class="label">はい</span></div>
+    <div class="box a"><h2>A. Federation／MCP</h2><p>コピーしない。データは常に最新</p></div>
+
+    <div class="down">いいえ（履歴をためたい・重い集計をしたい）</div><div class="spacer"></div>
+
+    <div class="box q"><div>② 発生元（車両・計測 PC）に、送るコードを置ける？</div></div>
+    <div class="arrow yes"><span class="label">はい</span></div>
+    <div class="box d"><h2>D. Zerobus</h2><p>中継のサーバーが要らない。数秒で表に届く</p></div>
+
+    <div class="down">いいえ</div><div class="spacer"></div>
+
+    <div class="box q"><div>③ マネージドのコネクタがある？<small>DB・SaaS・SharePoint など</small></div></div>
+    <div class="arrow yes"><span class="label">はい</span></div>
+    <div class="box b"><h2>B. Lakeflow Connect</h2><p>差分の取り込みや、列の変化への対応を任せられる</p></div>
+
+    <div class="down">いいえ</div><div class="spacer"></div>
+
+    <div class="box c" style="grid-column: 1 / 4"><h2>C. Auto Loader／Python Data Source</h2><p>S3 に届くファイルは Auto Loader、独自の API や機器は Python Data Source で、コードを書いて取り込む</p></div>
+  </div>
+</div>
+</body>
+</html>

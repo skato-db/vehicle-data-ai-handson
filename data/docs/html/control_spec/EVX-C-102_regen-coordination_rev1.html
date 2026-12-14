@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang='ja'><head><meta charset='utf-8'><title>回生協調ブレーキ 制御仕様書</title><style>
+@page { size: A4; margin: 18mm 16mm; }
+body { font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif; font-size: 10.5pt; line-height: 1.6; }
+h1 { font-size: 16pt; border-bottom: 2px solid #333; padding-bottom: 4px; }
+h2 { font-size: 12.5pt; margin-top: 18px; border-left: 5px solid #1b5e7a; padding-left: 6px; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0; }
+th, td { border: 1px solid #888; padding: 3px 6px; font-size: 9.5pt; vertical-align: top; }
+th { background: #e8eef2; }
+.meta td { border: 1px solid #bbb; }
+.notice { font-size: 8.5pt; color: #666; margin-top: 24px; }
+</style></head><body><h1>回生協調ブレーキ 制御仕様書</h1><table class='meta'><tr><th>文書番号</th><td>EVX-C-102</td></tr><tr><th>版</th><td>rev1</td></tr><tr><th>種類</th><td>制御仕様書</td></tr><tr><th>機種</th><td>EVX（架空の試験車。eAxle 1基、前輪駆動、電池 78 kWh）</td></tr><tr><th>発行日</th><td>2026-05-20</td></tr><tr><th>作成</th><td>車両統合制御</td></tr><tr><th>状態</th><td>最新版（EAX-SW 2.3.0 / 2.4.0）</td></tr></table><h2>目的</h2><p>ドライバーの減速要求を、モーターの回生と摩擦ブレーキに配分する。</p><h2>入力</h2><table><tr><th>信号名</th><th>単位</th><th>周期</th><th>出どころ</th></tr><tr><td>DecelReq（減速要求）</td><td>m/s²</td><td>100 Hz</td><td>ブレーキペダル、車両統合制御</td></tr><tr><td>SOC</td><td>%</td><td>1 Hz</td><td>電池 ECU</td></tr><tr><td>CellTempMin（セル最低温度）</td><td>°C</td><td>1 Hz</td><td>電池 ECU</td></tr><tr><td>MotSpd（モーター回転数）</td><td>rpm</td><td>100 Hz</td><td>モーター制御</td></tr></table><h2>処理</h2><p>1. 電池の受け入れ電力 Pchg_lim を電池 ECU から受け取る。</p><p>2. SOC ≥ 95 % のとき、Pchg_lim を 0 まで絞る（満充電の保護）。</p><p>3. CellTempMin &lt; 0 °C のとき、Pchg_lim を常温の 30 % に絞る（低温の保護）。</p><p>4. 回生トルク上限 = min(モーター回生能力, Pchg_lim / ω)。</p><p>5. 不足分を摩擦ブレーキに配分する。</p><p>注意：手順 3 の 30 % は EVX-R-002 の REQ-REG-004（低温でも常温の 50 % 以上）を満たさない。DR-2026-036 で扱う。</p><h2>出力</h2><table><tr><th>信号名</th><th>単位</th><th>周期</th><th>行き先</th></tr><tr><td>RegenTqCmd（回生トルク指令）</td><td>Nm</td><td>100 Hz</td><td>モーター制御</td></tr><tr><td>FricBrkReq（摩擦ブレーキ要求）</td><td>bar</td><td>100 Hz</td><td>ブレーキ ECU</td></tr></table><h2>回生の割合の定義</h2><p>回生の割合 = 回生で戻した電力量 ÷ 駆動に使った電力量。走行サマリーの regen_ratio に当たる。</p><p class='notice'>本書は教材用に作成した架空の文書であり、実在の製品・組織とは関係ありません。</p></body></html>

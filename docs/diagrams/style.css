@@ -1,0 +1,16 @@
+/* 01章の図の共通の見た目。dev/render_diagrams.sh で PNG にする */
+body { margin: 0; background: #fff; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; color: #1B2A3A; }
+.wrap { width: 1400px; padding: 32px 36px 36px; box-sizing: border-box; }
+h1 { font-size: 28px; margin: 0 0 22px; }
+.box { border: 2px solid; border-radius: 12px; padding: 14px 18px; box-sizing: border-box; }
+.box h2 { font-size: 21px; margin: 0 0 6px; }
+.box p { margin: 0; font-size: 17px; line-height: 1.6; }
+.box ul { margin: 0; padding-left: 1.1em; font-size: 17px; line-height: 1.6; }
+.ch { display: inline-block; font-size: 13px; padding: 1px 8px; border-radius: 9px; background: #1B2A3A; color: #fff; margin-left: 6px; vertical-align: 2px; white-space: nowrap; }
+.a { background: #E8F1FB; border-color: #2F6FB3; }
+.b { background: #E9F6EE; border-color: #2E8B57; }
+.c { background: #FFF4E0; border-color: #D98E04; }
+.d { background: #FCE9E8; border-color: #C0392B; }
+.src { background: #F4F6F8; border-color: #8795A1; }
+.q { background: #fff; border-color: #5A6B7B; }
+.arrow { color: #5A6B7B; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; white-space: nowrap; }

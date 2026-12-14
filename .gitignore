@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+client/dist/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Environment variables / personal credentials
+.env
+.env.local
+.env.*.local
+config/environments/*.env
+!config/environments/*.env.example
+
+# Databricks personal config & local bundle state
+.databrickscfg
+.databricks/
+
+# AI Dev Kit / agent-skills local install metadata
+.ai-dev-kit/
+
+# Local Claude Code settings (personal paths / session permissions)
+.claude/settings.json
+.claude/settings.local.json
+
+# MCP server configs (personal paths — use *.example as template)
+.mcp.json
+.cursor/mcp.json
+.vscode/mcp.json
+
+# OS / logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+yomiyasu-work/
+.yomiyasu/
