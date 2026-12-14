@@ -71,8 +71,9 @@ def derived(cfg: dict, email: str) -> dict:
     return {
         "user_key": key,
         "schema": schema,
-        # 外部ボリューム landing の実体（S3）。受講者ごとに別のパスにする
-        "landing_url": cfg["s3_base"].rstrip("/") + f"/users/{key}/",
+        # 外部ボリューム landing の実体（S3）。カタログとスキーマごとに別のパスにする
+        # （外部ボリュームは、ほかの外部ボリュームと同じ場所や、その上下の場所を使えないため）
+        "landing_url": cfg["s3_base"].rstrip("/") + f"/{cfg['catalog']}/{schema}/",
         "landing": f"{vol}/landing",  # 外部ボリューム（S3）：CSV と PDF が届く場所
         "work": f"{vol}/work",  # マネージドボリューム：元データの控え
         "spec_docs": f"{vol}/spec_docs",  # マネージドボリューム：Genie Agent が読む仕様書の PDF

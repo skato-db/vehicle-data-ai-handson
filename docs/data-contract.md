@@ -27,7 +27,7 @@
 ## 2. 走行サマリー（1日1ファイル）
 
 - ファイル名：`trip_summary_YYYYMMDD.csv`（UTF-8、ヘッダーあり、区切りはカンマ、改行 LF）
-- 置き場所：`<landing_root>/shared/trip_summary/`（共有のジョブ）、`<landing_root>/users/<user>/trip_summary/`（受講者）
+- 置き場所：`<landing_root>/shared/trip_summary/`（共有のジョブ）、`<landing_root>/<カタログ>/<スキーマ名>/trip_summary/`（受講者）
 - 1行＝1走行。同じ日の走行を1ファイルにまとめる。
 
 | 列 | 型 | 単位 | 意味 | mdf4-lakeflow の `gold_file_summary` との対応 |

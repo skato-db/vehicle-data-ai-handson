@@ -30,3 +30,22 @@ def test_definition_without_mcp():
     d = handson.build_definition("c", "s", "/Volumes/c/s/spec_docs", [])
     assert "mcp_connections" not in d["resources"]
     assert all(t["identifier"].startswith("c.s.") for t in d["resources"]["tables"])
+
+
+def test_landing_paths_do_not_overlap():
+    """スキーマやカタログを変えても、外部ボリュームの場所が重ならない（同じ場所や上下の場所にならない）。"""
+    base = {"s3_base": "s3://bucket/handson/", "schema_prefix": "vehicle_handson_", "catalog": "c1"}
+    urls = [
+        handson.derived(base, "taro.yamada@example.com")["landing_url"],
+        handson.derived({**base, "schema_prefix": "vehicle_handson_test_"}, "taro.yamada@example.com")[
+            "landing_url"
+        ],
+        handson.derived(base, "hanako.sato@example.com")["landing_url"],
+        handson.derived({**base, "catalog": "c2"}, "taro.yamada@example.com")["landing_url"],
+        handson.derived({**base, "schema": "my_schema"}, "taro.yamada@example.com")["landing_url"],
+    ]
+    assert len(set(urls)) == len(urls)
+    for a in urls:
+        assert a.startswith("s3://bucket/handson/") and a.endswith("/")
+        for b in urls:
+            assert a == b or not b.startswith(a), (a, b)
